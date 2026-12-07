@@ -55,21 +55,17 @@ function Field({
 type CartData = Awaited<ReturnType<typeof getCart>>;
 
 // ── PaymentElement form (needs Stripe context) ─────────────────────────────
-function CheckoutForm({ clientSecret, intentId }: { clientSecret: string; intentId: string }) {
+function CheckoutForm({ clientSecret, intentId, initialCart }: { clientSecret: string; intentId: string; initialCart: CartData | null }) {
   const stripe   = useStripe();
   const elements = useElements();
   const navigate = useNavigate();
 
   const [fields, setFields] = useState<Fields>(EMPTY);
-  const [cart,   setCart]   = useState<CartData | null>(null);
+  const [cart,   setCart]   = useState<CartData | null>(initialCart);
   const [busy,   setBusy]   = useState(false);
   const [error,  setError]  = useState("");
 
-  useEffect(() => {
-    const cached = getCachedCart<CartData>();
-    if (cached) setCart(cached);
-    getCart().then(setCart).catch(() => setError("Greška učitavanja košarice."));
-  }, []);
+  useEffect(() => setCart(initialCart), [initialCart]);
 
   function change(name: keyof Fields, value: string) {
     setFields((f) => ({ ...f, [name]: value }));
@@ -321,18 +317,37 @@ export default function CheckoutPage() {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [intentId, setIntentId] = useState<string | null>(null);
   const [initError, setInitError] = useState("");
+  const [cart, setCart] = useState<CartData | null>(() => getCachedCart<CartData>());
 
   useEffect(() => {
-    getCart()
-      .then(async (c) => {
-        const totalCents = Number(c.totals.total_price);
-        const currency   = c.totals.currency_code.toLowerCase();
-        if (totalCents < 50) return;
-        const { client_secret, intent_id } = await createPaymentIntent(totalCents, currency, 0);
+    let cancelled = false;
+    const preparePayment = async (currentCart: CartData) => {
+      const totalCents = Number(currentCart.totals.total_price);
+      const currency = currentCart.totals.currency_code.toLowerCase();
+      if (totalCents < 50) return;
+      const { client_secret, intent_id } = await createPaymentIntent(totalCents, currency, 0);
+      if (!cancelled) {
         setClientSecret(client_secret);
         setIntentId(intent_id || null);
+      }
+    };
+
+    // Start with the saved cart immediately.  The live Woo request runs only
+    // once in the background instead of blocking checkout, then corrects a
+    // stale total if necessary.
+    const cached = getCachedCart<CartData>();
+    if (cached) preparePayment(cached).catch(() => setInitError("Greška pri učitavanju checkout-a. Osvježi stranicu."));
+    getCart()
+      .then(async (fresh) => {
+        if (cancelled) return;
+        setCart(fresh);
+        const changed = !cached || fresh.totals.total_price !== cached.totals.total_price || fresh.totals.currency_code !== cached.totals.currency_code;
+        if (changed) await preparePayment(fresh);
       })
-      .catch(() => setInitError("Greška pri učitavanju checkout-a. Osvježi stranicu."));
+      .catch(() => {
+        if (!cached) setInitError("Greška pri učitavanju checkout-a. Osvježi stranicu.");
+      });
+    return () => { cancelled = true; };
   }, []);
 
   if (!stripePromise) {
@@ -420,7 +435,7 @@ export default function CheckoutPage() {
               },
             }}
           >
-            <CheckoutForm clientSecret={clientSecret} intentId={intentId} />
+            <CheckoutForm clientSecret={clientSecret} intentId={intentId} initialCart={cart} />
           </Elements>
         )}
       </section>
