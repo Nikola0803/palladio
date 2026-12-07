@@ -5,15 +5,18 @@ export default function AddToCartForm({
   productId,
   inStock,
   variation,
+  requiresVariation = false,
 }: {
   productId: number;
   inStock: boolean;
   variation?: { attribute: string; value: string }[];
+  requiresVariation?: boolean;
 }) {
   const [quantity, setQuantity] = useState(1);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
 
   async function handleAddToCart() {
+    if (requiresVariation && !variation?.length) { setStatus("error"); return; }
     setStatus("loading");
     try {
       await addToCart(productId, quantity, variation);
@@ -54,7 +57,7 @@ export default function AddToCartForm({
 
       {status === "error" && (
         <p className="text-xs text-red-600">
-          We couldn&apos;t add this item to the bag. Please try again in a moment.
+          {requiresVariation && !variation?.length ? "Please select a metal colour before adding this piece." : "We couldn&apos;t add this item to the bag. Please try again in a moment."}
         </p>
       )}
     </div>

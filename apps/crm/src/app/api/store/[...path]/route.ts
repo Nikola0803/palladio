@@ -55,7 +55,7 @@ async function proxy(req: NextRequest, params: { path: string[] }) {
 
   const headers = new Headers({ ...cors(req), "Content-Type": String(response.headers["content-type"] || "application/json") });
   for (const [key, value] of Object.entries(response.headers)) {
-    if (!value || ["content-type", "content-length", "set-cookie", "connection", "transfer-encoding"].includes(key.toLowerCase())) continue;
+    if (!value || ["content-type", "content-length", "set-cookie", "connection", "transfer-encoding", "access-control-allow-origin", "access-control-allow-credentials", "access-control-allow-methods", "access-control-allow-headers", "access-control-expose-headers"].includes(key.toLowerCase())) continue;
     headers.set(key, Array.isArray(value) ? value.join(", ") : value);
   }
   // Browser stores a host-only crm.palladio.hr cookie; this proxy forwards it

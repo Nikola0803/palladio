@@ -40,6 +40,11 @@ export interface StoreProductAttribute {
   terms: StoreAttributeTerm[];
 }
 
+export interface StoreProductVariation {
+  id: number;
+  attributes: Array<{ name: string; value: string }>;
+}
+
 export interface Product {
   id: number;
   name: string;

@@ -51,7 +51,7 @@ export function addToCart(
 
 export async function getStoreProduct(
   id: number
-): Promise<{ id: number; type: string; attributes: import("../types/catalog").StoreProductAttribute[] } | null> {
+): Promise<{ id: number; type: string; attributes: import("../types/catalog").StoreProductAttribute[]; variations?: import("../types/catalog").StoreProductVariation[] } | null> {
   try {
     return await storeApiFetch(`/products/${id}`);
   } catch {

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAsync } from "../hooks/useAsync";
 import { getProductBySlug, getProducts } from "../lib/api";
+import { getStoreProduct } from "../lib/store-api";
 import AddToCartForm from "../components/product/AddToCartForm";
 import { isColorAttribute } from "../components/product/ColorSwitcher";
 import ProductCard from "../components/product/ProductCard";
@@ -17,14 +18,18 @@ export default function ProductPage() {
   const wishlist = useWishlist();
   const wishlisted = wishlist.some((p) => p.id === product?.id);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const { data: storeProduct } = useAsync(() => product ? getStoreProduct(product.id) : Promise.resolve(null), [product?.id]);
 
   // Variations are imported into the CRM catalog; storefront never depends on
   // a live WooCommerce endpoint for colour/metal selection.
+  const liveColorAttr = (storeProduct?.attributes || []).find((a) => a.has_variations && isColorAttribute(a.name));
   const importedColorAttr = (product?.attributes || []).find((a) => a.options?.length && isColorAttribute(a.name));
   // The historic export is not present in this checkout, so show the standard
   // Palladio metal choices until its attributes are imported into CRM.
-  const metalAttribute = importedColorAttr?.name || "Metal colour";
-  const metalOptions = importedColorAttr?.options?.length
+  const metalAttribute = liveColorAttr?.name || importedColorAttr?.name || "Metal colour";
+  const metalOptions = liveColorAttr?.terms?.length
+    ? liveColorAttr.terms.map((term) => term.name)
+    : importedColorAttr?.options?.length
     ? importedColorAttr.options
     : ["Yellow Gold", "White Gold", "Rose Gold", "Silver"];
   const selectedMetalValue = selectedVariation[metalAttribute] || "";
@@ -188,6 +193,7 @@ export default function ProductPage() {
               productId={product.id}
               inStock={product.stock_status === "instock"}
               variation={variationPayload.length ? variationPayload : undefined}
+              requiresVariation={Boolean(liveColorAttr || importedColorAttr)}
             />}
             <a
               href={`/contact-us?${contactParams.toString()}`}
