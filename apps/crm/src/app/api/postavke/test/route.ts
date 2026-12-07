@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSvePostavke } from "@/lib/settings";
-import { fetchGoldPrice } from "@/lib/gold-price";
+import { refreshGoldPriceIfStale } from "@/lib/gold-price-refresh";
 import { wooDohvatiProizvode } from "@/lib/woocommerce";
 
 export const dynamic = "force-dynamic";
@@ -32,10 +32,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (servis === "goldprice") {
-      const cijena = await fetchGoldPrice(postavke.GOLDPRICE_API_KEY || undefined);
+      // This is also the operator's immediate fallback when the scheduled
+      // refresh has not yet run: save the rate and recalculate configured
+      // products instead of merely proving that the API can be reached.
+      const rezultat = await refreshGoldPriceIfStale(true);
+      const cijena = rezultat.price;
       return NextResponse.json({
         ok: true,
-        poruka: `Trenutna cijena: €${cijena.eurPoUnci.toFixed(2)} / unca`,
+        poruka: `Cijena spremljena: €${cijena.eurPoUnci.toFixed(2)} / unca. Ažurirano proizvoda: ${rezultat.repriced ?? 0}.`,
       });
     }
 
