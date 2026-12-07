@@ -79,7 +79,7 @@ export default function PostEditor({ title, initial, saving, error, onSave, onCa
             value={postTitle}
             onChange={(e) => setPostTitle(e.target.value)}
             placeholder="Naslov objave"
-            className="w-full px-3 py-2 bg-ink-900 border border-ink-600 rounded-md text-ink-100 placeholder-ink-500 text-sm focus:outline-none focus:border-gold/50"
+            className="w-full px-3 py-2 bg-white border border-ink-700 rounded-md text-ink-100 placeholder-ink-400 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-gold/20 focus:border-gold"
           />
         </div>
 

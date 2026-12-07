@@ -58,6 +58,7 @@ export default function ProductPage() {
 
   const images = product.images?.length ? product.images : [];
   const mainImage = images[activeImage] || images[0];
+  const hasPrice = Number(product.sale_price || product.price) > 0;
 
   async function handleShare() {
     const shareData = { title: product!.name, url: window.location.href };
@@ -142,7 +143,9 @@ export default function ProductPage() {
           </div>
 
           <div className="mb-1">
-            {product.on_sale ? (
+            {!hasPrice ? (
+              <p className="text-lg">Price on request</p>
+            ) : product.on_sale ? (
               <p className="text-lg">
                 <span className="line-through text-palladio-grey mr-3">€{product.regular_price}</span>
                 <span>€{product.sale_price}</span>
@@ -151,7 +154,8 @@ export default function ProductPage() {
               <p className="text-lg">€{product.price}</p>
             )}
           </div>
-          <p className="text-xs text-palladio-grey mb-6">Including Taxes</p>
+          {hasPrice && <p className="text-xs text-palladio-grey mb-6">Including Taxes</p>}
+          {!hasPrice && <p className="text-xs text-palladio-grey mb-6">Contact us for a tailored quote and availability.</p>}
 
           {product.short_description && (
             <div
@@ -184,16 +188,16 @@ export default function ProductPage() {
           )}
 
           <div className="space-y-3">
-            <AddToCartForm
+            {hasPrice && <AddToCartForm
               productId={product.id}
               inStock={product.stock_status === "instock"}
               variation={variationPayload.length ? variationPayload : undefined}
-            />
+            />}
             <a
-              href="/contact-us"
+              href={`/contact-us?product=${encodeURIComponent(product.name)}`}
               className="btn-outline w-full block text-center"
             >
-              Ask About This Piece
+              {hasPrice ? "Ask About This Piece" : "Request a Quote"}
             </a>
           </div>
 

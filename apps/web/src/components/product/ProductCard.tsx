@@ -9,6 +9,7 @@ function formatPrice(price: string) {
 
 export default function ProductCard({ product }: { product: Product }) {
   const image = product.images?.[0];
+  const hasPrice = Number(product.sale_price || product.price) > 0;
   return (
     <Link to={`/product/${product.slug}`} className="group block">
       <div className="relative aspect-square bg-[#f4f3f1] overflow-hidden mb-4">
@@ -31,7 +32,9 @@ export default function ProductCard({ product }: { product: Product }) {
       </div>
       <h3 className="text-[13px] uppercase tracking-[0.02em] font-normal mb-1 group-hover:opacity-70">{product.name}</h3>
       <p className="text-sm text-palladio-grey">
-        {product.on_sale ? (
+        {!hasPrice ? (
+          <span className="uppercase tracking-[0.1em] text-[11px] text-palladio-grey">Price on request</span>
+        ) : product.on_sale ? (
           <>
             <span className="line-through mr-2">{formatPrice(product.regular_price)}</span>
             <span className="text-black">{formatPrice(product.sale_price)}</span>

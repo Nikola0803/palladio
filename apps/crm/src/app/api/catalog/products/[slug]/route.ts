@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { products } from "@/lib/db/schema";
 import { eq, or } from "drizzle-orm";
+import { refreshGoldPriceIfStale } from "@/lib/gold-price-refresh";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,10 @@ export async function GET(
   _req: NextRequest,
   { params }: { params: { slug: string } }
 ) {
+  // A PDP visit is a safe fallback for the scheduled job. This is rate-limited
+  // in the shared refresh helper, so it never contacts the free API per view.
+  await refreshGoldPriceIfStale().catch(() => null);
+
   const { slug } = params;
   const idNum = parseInt(slug);
 

@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { sirovine, kamenje, potrosniMaterijal } from "@/lib/db/schema";
 import { desc } from "drizzle-orm";
-import { PackagePlus } from "lucide-react";
+import NoviMaterijalButton from "@/components/NoviMaterijalButton";
 
 export const revalidate = 0;
 
@@ -40,10 +40,7 @@ export default async function MaterijaliPage() {
             Sirovine, kamenje i potrošni materijal — stanje i dolasci
           </p>
         </div>
-        <button className="flex items-center gap-2 border border-gold/40 text-gold-light px-4 py-2.5 rounded-md text-sm hover:bg-gold/10 transition-colors">
-          <PackagePlus size={16} strokeWidth={2} />
-          Novi unos
-        </button>
+        <NoviMaterijalButton />
       </header>
 
       <section className="rounded-md border border-ink-700 bg-ink-800 shadow-card">

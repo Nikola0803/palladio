@@ -32,13 +32,7 @@ export async function POST(req: NextRequest) {
   }
 
   const name = `${firstName} ${lastName}`;
-  await sendEmail({
-    to: "info@palladio.hr",
-    replyTo: email,
-    subject: `[Kontakt] ${subject} — ${name}`,
-    html: `<h2>Novi upit sa sajta</h2><p><strong>Predmet:</strong> ${escapeHtml(subject)}</p><p><strong>Ime:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><p><strong>Telefon:</strong> ${escapeHtml(phone || "—")}</p><p><strong>Država:</strong> ${escapeHtml(country || "—")}</p><hr /><p style="white-space:pre-wrap">${escapeHtml(message)}</p>`,
-  });
-
+  // Always save a valid enquiry first; a mail-provider failure must not lose it.
   await db.insert(upiti).values({
     ime: name,
     email,
@@ -46,6 +40,13 @@ export async function POST(req: NextRequest) {
     poruka: `[${subject}] ${message}`,
     izvor: "kontakt_forma_web",
     kreiran: new Date().toISOString(),
+  });
+
+  await sendEmail({
+    to: "office@palladio.hr",
+    replyTo: email,
+    subject: `[Kontakt] ${subject} — ${name}`,
+    html: `<h2>Novi upit sa sajta</h2><p><strong>Predmet:</strong> ${escapeHtml(subject)}</p><p><strong>Ime:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><p><strong>Telefon:</strong> ${escapeHtml(phone || "—")}</p><p><strong>Država:</strong> ${escapeHtml(country || "—")}</p><hr /><p style="white-space:pre-wrap">${escapeHtml(message)}</p>`,
   });
 
   return NextResponse.json({ ok: true }, { headers: CORS });

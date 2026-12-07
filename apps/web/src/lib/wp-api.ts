@@ -1,6 +1,7 @@
 import type { BlogPost } from "../types/blog";
 import { cachedJson } from "./fetch-cache";
 import { crmUrl } from "./env";
+import { proxied } from "./images";
 
 const CRM_URL = crmUrl(import.meta.env.VITE_CRM_URL);
 const BLOG_BASE = `${CRM_URL}/api/blog`;
@@ -20,7 +21,7 @@ function mapPost(r: Record<string, unknown>, withContent = false): BlogPost {
     title: r.title as string,
     excerpt: (r.excerpt as string) || "",
     content: withContent ? (r.content as string) || "" : undefined,
-    featuredImage: (r.featuredImage as string | null) ?? null,
+    featuredImage: proxied((r.featuredImage as string | null) ?? null) || null,
     authorName: (r.authorName as string | null) ?? null,
   };
 }
