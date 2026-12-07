@@ -215,7 +215,7 @@ export const postavke = pgTable("postavke", {
 
 export const dnevnikZapisi = pgTable("dnevnik_zapisi", {
   id: serial("id").primaryKey(),
-  datum: text("datum").notNull().unique(),
+  datum: text("datum").notNull(),
   sadrzaj: text("sadrzaj").notNull(),
   azuriran: text("azuriran").notNull(),
   slika: text("slika"),

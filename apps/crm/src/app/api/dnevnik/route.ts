@@ -17,27 +17,25 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   await ensureOperationalFields();
-  const { datum, sadrzaj, slika, videoUrl } = await req.json();
+  const { id, datum, sadrzaj, slika, videoUrl } = await req.json();
 
   if (!datum || typeof sadrzaj !== "string") {
     return NextResponse.json({ error: "Nevažeći podaci" }, { status: 400 });
   }
 
-  await db
-    .insert(dnevnikZapisi)
-    .values({ datum, sadrzaj, slika: typeof slika === "string" ? slika : null, videoUrl: typeof videoUrl === "string" ? videoUrl : null, azuriran: new Date().toISOString() })
-    .onConflictDoUpdate({
-      target: dnevnikZapisi.datum,
-      set: { sadrzaj, slika: typeof slika === "string" ? slika : null, videoUrl: typeof videoUrl === "string" ? videoUrl : null, azuriran: new Date().toISOString() },
-    });
-
-  return NextResponse.json({ ok: true });
+  const values = { datum, sadrzaj, slika: typeof slika === "string" ? slika : null, videoUrl: typeof videoUrl === "string" ? videoUrl : null, azuriran: new Date().toISOString() };
+  if (typeof id === "number") {
+    const [zapis] = await db.update(dnevnikZapisi).set(values).where(eq(dnevnikZapisi.id, id)).returning();
+    return NextResponse.json({ zapis });
+  }
+  const [zapis] = await db.insert(dnevnikZapisi).values(values).returning();
+  return NextResponse.json({ zapis });
 }
 
 export async function DELETE(req: NextRequest) {
   await ensureOperationalFields();
-  const { datum } = await req.json();
-  if (!datum) return NextResponse.json({ error: "Datum je obavezan" }, { status: 400 });
-  await db.delete(dnevnikZapisi).where(eq(dnevnikZapisi.datum, datum));
+  const { id } = await req.json();
+  if (typeof id !== "number") return NextResponse.json({ error: "ID zapisa je obavezan" }, { status: 400 });
+  await db.delete(dnevnikZapisi).where(eq(dnevnikZapisi.id, id));
   return NextResponse.json({ ok: true });
 }

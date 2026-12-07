@@ -157,7 +157,7 @@ export default function Header() {
         <button aria-label="Open mobile navigation" className="lg:hidden" onClick={() => setMobileOpen(true)}>
           <HamburgerIcon className="w-6 h-6" />
         </button>
-        <Link to="/" aria-label="Palladio home" className="block h-8 md:h-11">
+        <Link to="/" aria-label="Palladio home" className="block h-10 md:h-14">
           <PalladioLogo className="h-full" />
         </Link>
         <div className="lg:hidden flex items-center gap-4">
