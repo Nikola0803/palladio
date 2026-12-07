@@ -51,7 +51,7 @@ function mapProduct(r: typeof products.$inferSelect) {
     short_description: r.shortDescription || "",
     description: r.description || "",
     type: r.type || "simple",
-    attributes: [],
+    attributes: normalizeAttributes(r.attributes),
     images,
     categories,
   };
@@ -86,4 +86,13 @@ export async function GET(
   }
 
   return NextResponse.json(mapProduct(row), { headers: CORS });
+}
+
+function normalizeAttributes(value: unknown): { name: string; value: string; options?: string[] }[] {
+  const list = Array.isArray(value) ? value : [];
+  return list.flatMap((item: any) => {
+    if (!item || typeof item.name !== "string") return [];
+    const options = Array.isArray(item.options) ? item.options.map(String).filter(Boolean) : [];
+    return [{ name: item.name, value: typeof item.value === "string" ? item.value : options.join(", "), ...(options.length ? { options } : {}) }];
+  });
 }

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAsync } from "../hooks/useAsync";
 import { getProductBySlug, getProducts } from "../lib/api";
-import { getStoreProduct } from "../lib/store-api";
 import AddToCartForm from "../components/product/AddToCartForm";
 import ColorSwitcher, { getColorHex, isColorAttribute } from "../components/product/ColorSwitcher";
 import ProductCard from "../components/product/ProductCard";
@@ -19,19 +18,12 @@ export default function ProductPage() {
   const wishlisted = wishlist.some((p) => p.id === product?.id);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
-  const { data: storeProduct } = useAsync(
-    () => (product ? getStoreProduct(product.id) : Promise.resolve(null)),
-    [product?.id]
-  );
-
-  const colorAttrs = (storeProduct?.attributes || []).filter(
-    (a) => a.has_variations && isColorAttribute(a.name)
-  );
-
+  // Variations are imported into the CRM catalog; storefront never depends on
+  // a live WooCommerce endpoint for colour/metal selection.
+  const colorAttrs = (product?.attributes || []).filter((a) => a.options?.length && isColorAttribute(a.name));
   const variationPayload = colorAttrs.flatMap((a) => {
-    const val = selectedVariation[a.taxonomy || a.name];
-    if (!val) return [];
-    return [{ attribute: a.taxonomy || a.name, value: val }];
+    const value = selectedVariation[a.name];
+    return value ? [{ attribute: a.name, value }] : [];
   });
 
   const primaryCategory = product?.categories?.[0];
@@ -60,7 +52,7 @@ export default function ProductPage() {
   const mainImage = images[activeImage] || images[0];
   const hasPrice = Number(product.sale_price || product.price) > 0;
   const selectedMetal = colorAttrs
-    .map((a) => selectedVariation[a.taxonomy || a.name])
+    .map((a) => selectedVariation[a.name])
     .filter(Boolean)
     .join(", ");
   const contactParams = new URLSearchParams({ product: product.name });
@@ -174,18 +166,18 @@ export default function ProductPage() {
             <div className="mb-2">
               {colorAttrs.map((a) => (
                 <ColorSwitcher
-                  key={a.id}
+                  key={a.name}
                   attributeName={a.name}
-                  options={a.terms.map((t) => ({
-                    value: t.name,
-                    slug: t.slug,
-                    hex: getColorHex(t.name),
+                  options={(a.options || []).map((name) => ({
+                    value: name,
+                    slug: name.toLowerCase().replace(/\s+/g, "-"),
+                    hex: getColorHex(name),
                   }))}
-                  selected={selectedVariation[a.taxonomy || a.name] ?? null}
+                  selected={selectedVariation[a.name] ?? null}
                   onSelect={(slug) =>
                     setSelectedVariation((prev) => ({
                       ...prev,
-                      [a.taxonomy || a.name]: slug,
+                      [a.name]: slug,
                     }))
                   }
                 />
