@@ -2,10 +2,12 @@ import { db } from "@/lib/db";
 import { dnevnikZapisi } from "@/lib/db/schema";
 import { desc } from "drizzle-orm";
 import DnevnikClient from "@/components/DnevnikClient";
+import { ensureOperationalFields } from "@/lib/schema-upgrades";
 
 export const revalidate = 0;
 
 export default async function DnevnikPage() {
+  await ensureOperationalFields();
   const zapisi = await db
     .select()
     .from(dnevnikZapisi)

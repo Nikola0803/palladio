@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, PenLine } from "lucide-react";
+import { Check, PenLine, Trash2 } from "lucide-react";
 
-type Zapis = { id: number; datum: string; sadrzaj: string; azuriran: string };
+type Zapis = { id: number; datum: string; sadrzaj: string; azuriran: string; slika?: string | null; videoUrl?: string | null };
 
 const DANI_U_SEDMICI = [
   "nedjelja", "ponedjeljak", "utorak", "srijeda",
@@ -29,11 +29,15 @@ export default function DnevnikClient({
   const [odabraniDatum, setOdabraniDatum] = useState(danas);
   const postojeciZapis = zapisi.find((z) => z.datum === odabraniDatum);
   const [tekst, setTekst] = useState(postojeciZapis?.sadrzaj ?? "");
+  const [slika, setSlika] = useState(postojeciZapis?.slika ?? "");
+  const [videoUrl, setVideoUrl] = useState(postojeciZapis?.videoUrl ?? "");
   const [spremljeno, setSpremljeno] = useState(false);
 
   function odaberiDatum(datum: string) {
     setOdabraniDatum(datum);
     setTekst(zapisi.find((z) => z.datum === datum)?.sadrzaj ?? "");
+    setSlika(zapisi.find((z) => z.datum === datum)?.slika ?? "");
+    setVideoUrl(zapisi.find((z) => z.datum === datum)?.videoUrl ?? "");
     setSpremljeno(false);
   }
 
@@ -42,19 +46,25 @@ export default function DnevnikClient({
     const res = await fetch("/api/dnevnik", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ datum: odabraniDatum, sadrzaj: tekst }),
+      body: JSON.stringify({ datum: odabraniDatum, sadrzaj: tekst, slika, videoUrl }),
     });
     if (res.ok) {
       setZapisi((prev) => {
         const bezStarog = prev.filter((z) => z.datum !== odabraniDatum);
         return [
-          { id: 0, datum: odabraniDatum, sadrzaj: tekst, azuriran: new Date().toISOString() },
+          { id: 0, datum: odabraniDatum, sadrzaj: tekst, slika, videoUrl, azuriran: new Date().toISOString() },
           ...bezStarog,
         ].sort((a, b) => (a.datum < b.datum ? 1 : -1));
       });
       setSpremljeno(true);
       setTimeout(() => setSpremljeno(false), 2000);
     }
+  }
+
+  async function obrisi() {
+    if (!postojeciZapis || !confirm("Obrisati ovaj zapis?")) return;
+    const res = await fetch("/api/dnevnik", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ datum: odabraniDatum }) });
+    if (res.ok) { setZapisi((prev) => prev.filter((z) => z.datum !== odabraniDatum)); setTekst(""); setSlika(""); setVideoUrl(""); }
   }
 
   return (
@@ -84,6 +94,10 @@ export default function DnevnikClient({
           rows={kompaktno ? 3 : 6}
           className="w-full bg-ink-900 border border-ink-700 rounded-md px-3 py-2 text-sm text-ink-100 placeholder:text-ink-400 focus:outline-none focus:ring-1 focus:ring-gold resize-none"
         />
+        {!kompaktno && <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+          <input value={slika} onChange={(e) => setSlika(e.target.value)} placeholder="URL slike (opciono)" className="bg-ink-900 border border-ink-700 rounded-md px-3 py-2 text-sm text-ink-100" />
+          <input value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="YouTube/Vimeo video URL (opciono)" className="bg-ink-900 border border-ink-700 rounded-md px-3 py-2 text-sm text-ink-100" />
+        </div>}
         <div className="flex items-center justify-between mt-3">
           <span className="text-xs text-ink-400">
             {postojeciZapis ? "Uređuješ postojeći zapis" : "Novi zapis"}
@@ -95,6 +109,7 @@ export default function DnevnikClient({
             {spremljeno ? <Check size={13} /> : null}
             {spremljeno ? "Sačuvano" : "Sačuvaj"}
           </button>
+          {postojeciZapis && !kompaktno && <button onClick={obrisi} className="text-xs text-rose hover:underline flex items-center gap-1"><Trash2 size={13} /> Obriši</button>}
         </div>
       </div>
 
@@ -126,6 +141,7 @@ export default function DnevnikClient({
               <div className="text-xs text-ink-400 mt-0.5 line-clamp-2">
                 {z.sadrzaj}
               </div>
+              {(z.slika || z.videoUrl) && <div className="text-[10px] text-gold mt-1">{z.slika ? "slika" : ""}{z.slika && z.videoUrl ? " · " : ""}{z.videoUrl ? "video" : ""}</div>}
             </button>
           ))}
         </div>

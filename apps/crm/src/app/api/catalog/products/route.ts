@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { products } from "@/lib/db/schema";
 import { eq, ilike, notIlike, or, and, isNull, sql as drizzleSql } from "drizzle-orm";
+import { ensureOperationalFields } from "@/lib/schema-upgrades";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +62,7 @@ function mapProduct(r: typeof products.$inferSelect & { images?: string | null }
 }
 
 export async function GET(req: NextRequest) {
+  await ensureOperationalFields();
   const { searchParams } = new URL(req.url);
   const category = searchParams.get("category");
   const q = searchParams.get("search") || searchParams.get("q");

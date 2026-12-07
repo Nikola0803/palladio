@@ -217,6 +217,8 @@ export const dnevnikZapisi = pgTable("dnevnik_zapisi", {
   datum: text("datum").notNull().unique(),
   sadrzaj: text("sadrzaj").notNull(),
   azuriran: text("azuriran").notNull(),
+  slika: text("slika"),
+  videoUrl: text("video_url"),
 });
 
 export const cijenaZlataPovijest = pgTable("cijena_zlata_povijest", {
@@ -285,6 +287,7 @@ export const products = pgTable("products", {
   shortDescription: text("short_description"),
   description: text("description"),
   regularPrice: real("regular_price"),
+  minimumPrice: real("minimum_price"),
   salePrice: real("sale_price"),
   categories: text("categories"),
   tags: text("tags"),
