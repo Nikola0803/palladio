@@ -19,6 +19,7 @@ export default function ProductPage() {
   // the dropdown after somebody has already chosen a metal.
   const [selectedMetalValue, setSelectedMetalValue] = useState("");
   useEffect(() => setSelectedMetalValue(""), [slug]);
+  useEffect(() => setActiveImage(0), [selectedMetalValue]);
   const wishlist = useWishlist();
   const wishlisted = wishlist.some((p) => p.id === product?.id);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -31,10 +32,10 @@ export default function ProductPage() {
   // The historic export is not present in this checkout, so show the standard
   // Palladio metal choices until its attributes are imported into CRM.
   const metalAttribute = liveColorAttr?.name || importedColorAttr?.name || "Metal colour";
-  const metalOptions = liveColorAttr?.terms?.length
-    ? liveColorAttr.terms.map((term) => term.name)
-    : importedColorAttr?.options?.length
+  const metalOptions = importedColorAttr?.options?.length
     ? importedColorAttr.options
+    : liveColorAttr?.terms?.length
+    ? liveColorAttr.terms.map((term) => term.name)
     : ["Yellow Gold", "White Gold", "Rose Gold", "Silver"];
   const variationPayload = selectedMetalValue ? [{ attribute: metalAttribute, value: selectedMetalValue }] : [];
 
@@ -60,9 +61,22 @@ export default function ProductPage() {
     );
   }
 
-  const images = product.images?.length ? product.images : [];
+  const colourVariationAttr = (product.attributes || []).find((attribute) => attribute.name === "PALLADIO_COLOUR_VARIATIONS");
+  const selectedVariation = colourVariationAttr?.variations?.find((variation) => variation.colour === selectedMetalValue);
+  const allImages = product.images?.length ? product.images : [];
+  const selectedColourImages = selectedVariation?.images?.length
+    ? selectedVariation.images.map((src, index) => ({ id: `colour-${index}`, src, alt: `${product.name} — ${selectedMetalValue}` }))
+    : selectedMetalValue
+    ? allImages.filter((image) => image.src.toLowerCase().includes(selectedMetalValue.split(" ")[0].toLowerCase()) || image.alt.toLowerCase().includes(selectedMetalValue.toLowerCase()))
+    : [];
+  // A colour's own images take precedence. Legacy Woo images fall back to a
+  // filename match, and otherwise the normal gallery remains available.
+  const candidateImages = selectedColourImages.length ? selectedColourImages : allImages;
+  const images = candidateImages.filter((image, index, list) => list.findIndex((candidate) => candidate.src === image.src) === index);
   const mainImage = images[activeImage] || images[0];
-  const hasPrice = Number(product.sale_price || product.price) > 0;
+  const variantPrice = Number(selectedVariation?.price || 0);
+  const displayPrice = variantPrice > 0 ? variantPrice.toFixed(2) : product.price;
+  const hasPrice = Number(product.sale_price || displayPrice) > 0;
   const selectedMetal = selectedMetalValue;
   const contactParams = new URLSearchParams({ product: product.name });
   if (selectedMetal) contactParams.set("metal", selectedMetal);
@@ -158,7 +172,7 @@ export default function ProductPage() {
                 <span>€{product.sale_price}</span>
               </p>
             ) : (
-              <p className="text-lg">€{product.price}</p>
+              <p className="text-lg">€{displayPrice}</p>
             )}
           </div>
           {hasPrice && <p className="text-xs text-palladio-grey mb-6">Including Taxes</p>}
@@ -248,7 +262,7 @@ export default function ProductPage() {
                 <div>
                   <h2 className="tracked-label mb-3">Details</h2>
                   <dl className="text-sm space-y-2">
-                    {product.attributes.map((attr) => (
+                    {product.attributes.filter((attr) => attr.name !== "PALLADIO_COLOUR_VARIATIONS").map((attr) => (
                       <div key={attr.name} className="flex justify-between gap-4 border-b border-palladio-border pb-2">
                         <dt className="text-palladio-grey">{attr.name}</dt>
                         <dd className="text-right">{attr.value}</dd>

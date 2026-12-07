@@ -88,11 +88,18 @@ export async function GET(
   return NextResponse.json(mapProduct(row), { headers: CORS });
 }
 
-function normalizeAttributes(value: unknown): { name: string; value: string; options?: string[] }[] {
+function normalizeAttributes(value: unknown): { name: string; value: string; options?: string[]; variations?: { colour: string; price?: string; images: string[] }[] }[] {
   const list = Array.isArray(value) ? value : [];
   return list.flatMap((item: any) => {
     if (!item || typeof item.name !== "string") return [];
     const options = Array.isArray(item.options) ? item.options.map(String).filter(Boolean) : [];
-    return [{ name: item.name, value: typeof item.value === "string" ? item.value : options.join(", "), ...(options.length ? { options } : {}) }];
+    const variations = Array.isArray(item.variations)
+      ? item.variations.flatMap((variation: any) => typeof variation?.colour === "string" ? [{
+          colour: variation.colour,
+          ...(typeof variation.price === "string" && variation.price ? { price: variation.price } : {}),
+          images: Array.isArray(variation.images) ? variation.images.filter((image: unknown): image is string => typeof image === "string") : [],
+        }] : [])
+      : [];
+    return [{ name: item.name, value: typeof item.value === "string" ? item.value : options.join(", "), ...(options.length ? { options } : {}), ...(variations.length ? { variations } : {}) }];
   });
 }

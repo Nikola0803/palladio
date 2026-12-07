@@ -56,3 +56,19 @@ export async function wooAzurirajCijenuProizvoda(kred: WooKredencijali, productI
     body: JSON.stringify({ regular_price: price.toFixed(2), sale_price: "" }),
   });
 }
+
+/** Keep every Woo variation at the parent product's published price. This is
+ * used while Palladio offers metal colours at one price, so cart/checkout can
+ * never show a different amount after a colour is selected. */
+export async function wooAzurirajCijeneVarijacija(kred: WooKredencijali, productId: number, price: number, pricesByColour: Record<string, number> = {}) {
+  const variations = await wooFetch(kred, `products/${productId}/variations?per_page=100`) as Array<{ id: number; attributes?: Array<{ option?: string }> }>;
+  await Promise.all(variations.map((variation) => {
+    const colour = variation.attributes?.map((attribute) => attribute.option || "").find((option) => Object.keys(pricesByColour).some((candidate) => candidate.toLowerCase() === option.toLowerCase()));
+    const variationPrice = colour ? pricesByColour[colour] : price;
+    return wooFetch(kred, `products/${productId}/variations/${variation.id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ regular_price: variationPrice.toFixed(2), sale_price: "" }),
+  });
+  }));
+}

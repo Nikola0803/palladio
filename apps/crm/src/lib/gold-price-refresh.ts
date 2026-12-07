@@ -4,7 +4,7 @@ import { cijenaZlataPovijest } from "@/lib/db/schema";
 import { fetchGoldPrice } from "@/lib/gold-price";
 import { repriceConfiguredCatalog } from "@/lib/gold-repricing";
 import { getPostavka } from "@/lib/settings";
-import { wooAzurirajCijenuProizvoda } from "@/lib/woocommerce";
+import { wooAzurirajCijeneVarijacija, wooAzurirajCijenuProizvoda } from "@/lib/woocommerce";
 
 // A free goldprice.dev account allows a limited number of requests per day.
 // Four-hour freshness keeps public product views current without spending a
@@ -45,7 +45,10 @@ export async function refreshGoldPriceIfStale(force = false) {
   if (siteUrl && consumerKey && consumerSecret) {
     await Promise.all(
       changed.map((product) =>
-        wooAzurirajCijenuProizvoda({ siteUrl, consumerKey, consumerSecret }, product.id, product.price)
+        Promise.all([
+          wooAzurirajCijenuProizvoda({ siteUrl, consumerKey, consumerSecret }, product.id, product.price),
+          wooAzurirajCijeneVarijacija({ siteUrl, consumerKey, consumerSecret }, product.id, product.price),
+        ])
           // WooCommerce synchronization must not make the storefront stale.
           .catch(() => null)
       )

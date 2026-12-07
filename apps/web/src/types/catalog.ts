@@ -24,6 +24,14 @@ export interface ProductAttribute {
   name: string;
   value: string;
   options?: string[];
+  variations?: ProductColourVariation[];
+}
+
+export interface ProductColourVariation {
+  colour: string;
+  /** Empty means "inherit the product price". */
+  price?: string;
+  images: string[];
 }
 
 export interface StoreAttributeTerm {

@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { cijenaZlataPovijest, products } from "@/lib/db/schema";
 import { desc, eq } from "drizzle-orm";
 import { ensureOperationalFields } from "@/lib/schema-upgrades";
+import { getPostavka } from "@/lib/settings";
+import { wooAzurirajCijeneVarijacija, wooAzurirajCijenuProizvoda } from "@/lib/woocommerce";
 
 function optionalText(value: unknown) {
   return typeof value === "string" ? value.trim() || null : null;
@@ -87,5 +89,30 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   }).where(eq(products.id, id)).returning();
 
   if (!updated) return NextResponse.json({ error: "Proizvod nije pronađen" }, { status: 404 });
+  // WooCommerce remains the checkout source. Mirror the effective parent
+  // price to every existing colour variation so the bag cannot diverge from
+  // the product page. A missing Woo configuration must not block CRM edits.
+  if (regularPrice !== null) {
+    const pricesByColour = Object.fromEntries(
+      attributes
+        .find((attribute: any) => attribute?.name === "PALLADIO_COLOUR_VARIATIONS")?.variations
+        ?.flatMap((variation: any) => {
+          const price = optionalNumber(variation?.price);
+          return typeof variation?.colour === "string" && price !== null ? [[variation.colour, price]] : [];
+        }) || []
+    ) as Record<string, number>;
+    const [siteUrl, consumerKey, consumerSecret] = await Promise.all([
+      getPostavka("WC_SITE_URL").then((value) => value || getPostavka("WP_SITE_URL")),
+      getPostavka("WOOCOMMERCE_CONSUMER_KEY"),
+      getPostavka("WOOCOMMERCE_CONSUMER_SECRET"),
+    ]);
+    if (siteUrl && consumerKey && consumerSecret) {
+      const credentials = { siteUrl, consumerKey, consumerSecret };
+      await Promise.all([
+        wooAzurirajCijenuProizvoda(credentials, id, regularPrice),
+        wooAzurirajCijeneVarijacija(credentials, id, regularPrice, pricesByColour),
+      ]).catch(() => null);
+    }
+  }
   return NextResponse.json(updated);
 }

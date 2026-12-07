@@ -17,6 +17,7 @@ function parseImages(images: string | null) {
 
 type GoldPrice = { vrijeme: string; cijenaEurPoGramu585: number | null; cijenaEurPoGramu750: number | null; cijenaEurPoGramu925: number | null };
 const METAL_COLOURS = ["Yellow Gold", "White Gold", "Rose Gold", "Silver"];
+type ColourVariation = { colour: string; price: string; images: string[] };
 
 function colourOptions(attributes: unknown): string[] {
   if (!Array.isArray(attributes)) return [];
@@ -25,7 +26,18 @@ function colourOptions(attributes: unknown): string[] {
 }
 
 function nonColourAttributes(attributes: unknown) {
-  return Array.isArray(attributes) ? attributes.filter((item: any) => !/colou?r|metal/i.test(String(item?.name || ""))) : [];
+  return Array.isArray(attributes) ? attributes.filter((item: any) => !/colou?r|metal|palladio_colour_variations/i.test(String(item?.name || ""))) : [];
+}
+
+function colourVariations(attributes: unknown): ColourVariation[] {
+  if (!Array.isArray(attributes)) return [];
+  const saved = attributes.find((item: any) => item?.name === "PALLADIO_COLOUR_VARIATIONS")?.variations;
+  if (!Array.isArray(saved)) return [];
+  return saved.flatMap((item: any) => typeof item?.colour === "string" ? [{
+    colour: item.colour,
+    price: typeof item.price === "string" ? item.price : "",
+    images: Array.isArray(item.images) ? item.images.filter((image: unknown): image is string => typeof image === "string") : [],
+  }] : []);
 }
 
 export default function ProductEditor({ product, goldPrice }: { product: Product; goldPrice: GoldPrice | null }) {
@@ -37,9 +49,11 @@ export default function ProductEditor({ product, goldPrice }: { product: Product
     salePrice: product.salePrice?.toString() || "", published: product.published ?? true,
     metalPurity: product.metalPurity || "585", totalWeight: product.totalWeight || "",
     metalColours: colourOptions(product.attributes),
-    images: parseImages(product.images).join("\n"),
+    images: parseImages(product.images),
+    colourVariations: colourVariations(product.attributes),
   });
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState("");
   const [error, setError] = useState("");
   const set = (field: keyof typeof form, value: string | boolean) => setForm((current) => ({ ...current, [field]: value }));
   const input = "mt-1 w-full rounded-md border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-100 outline-none focus:border-gold";
@@ -49,12 +63,39 @@ export default function ProductEditor({ product, goldPrice }: { product: Product
   const minimumPrice = Number(form.minimumPrice) || 0;
   const calculatedPrice = metalValue && metalValue > minimumPrice * 1.05 ? metalValue : minimumPrice;
 
+  async function upload(file: File, target: "product" | string) {
+    setUploading(target);
+    setError("");
+    const data = new FormData();
+    data.set("file", file);
+    const response = await fetch("/api/uploads", { method: "POST", body: data });
+    const body = await response.json().catch(() => ({}));
+    setUploading("");
+    if (!response.ok || !body.url) { setError(body.error || "Upload slike nije uspio."); return null; }
+    return body.url as string;
+  }
+
+  function toggleColour(colour: string) {
+    setForm((current) => {
+      const enabled = current.metalColours.includes(colour);
+      return {
+        ...current,
+        metalColours: enabled ? current.metalColours.filter((value) => value !== colour) : [...current.metalColours, colour],
+        colourVariations: enabled ? current.colourVariations.filter((variation) => variation.colour !== colour) : [...current.colourVariations, { colour, price: "", images: [] }],
+      };
+    });
+  }
+
+  function updateVariation(colour: string, update: Partial<ColourVariation>) {
+    setForm((current) => ({ ...current, colourVariations: current.colourVariations.map((variation) => variation.colour === colour ? { ...variation, ...update } : variation) }));
+  }
+
   async function save(event: React.FormEvent) {
     event.preventDefault();
     setSaving(true); setError("");
     const response = await fetch(`/api/admin/products/${product.id}`, {
       method: "PUT", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, attributes: [...nonColourAttributes(product.attributes), ...(form.metalColours.length ? [{ name: "COLOR", value: form.metalColours.join(", "), options: form.metalColours }] : [])], images: form.images.split(/\r?\n/).map((image) => image.trim()).filter(Boolean) }),
+      body: JSON.stringify({ ...form, attributes: [...nonColourAttributes(product.attributes), ...(form.metalColours.length ? [{ name: "COLOR", value: form.metalColours.join(", "), options: form.metalColours }, { name: "PALLADIO_COLOUR_VARIATIONS", value: "", variations: form.colourVariations }] : [])] }),
     });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
@@ -81,8 +122,8 @@ export default function ProductEditor({ product, goldPrice }: { product: Product
       </section>
     </div>
     <section className="mt-6 space-y-4 rounded-md border border-gold/30 bg-gold/5 p-5 shadow-card"><h2 className="font-display text-xl text-ink-100">Kalkulacija cijene metala</h2><p className="text-sm text-ink-400">Formula je: gramaža × trenutna cijena odabrane čistoće. Ručni minimum ostaje dok tržišna kalkulacija nije barem 5% veća.</p><div className="grid gap-4 sm:grid-cols-2"><label className={label}>Čistoća<select value={form.metalPurity} onChange={(e) => set("metalPurity", e.target.value)} className={input}><option value="585">585 — 14K zlato (58,5%)</option><option value="750">750 — 18K zlato (75%)</option><option value="925">925 — sterling srebro (92,5%)</option></select></label><label className={label}>Gramaža proizvoda<input inputMode="decimal" placeholder="npr. 12.5" value={form.totalWeight} onChange={(e) => set("totalWeight", e.target.value)} className={input} /></label></div>{goldPerGram ? <div className="rounded bg-ink-900/60 px-4 py-3 text-sm text-ink-100">Tržište: <strong>€{goldPerGram.toFixed(2)} / g</strong>{goldPrice && <span className="ml-2 text-ink-400">(ažurirano {new Date(goldPrice.vrijeme).toLocaleString("hr-HR")})</span>} {metalValue ? <><br />Kalkulacija: <strong>{form.totalWeight} g × €{goldPerGram.toFixed(2)} = €{metalValue.toFixed(2)}</strong><br />Cijena na sajtu nakon spremanja: <strong>€{calculatedPrice.toFixed(2)}</strong>{metalValue <= minimumPrice * 1.05 && <span className="ml-2 text-ink-400">(ostaje ručni minimum)</span>}</> : <p className="mt-1 text-ink-400">Unesi gramažu da uključiš tržišnu kalkulaciju.</p>}</div> : <p className="text-sm text-rose">Tržišna cijena još nije spremljena. Cron će je dohvatiti automatski.</p>}</section>
-    <section className="mt-6 space-y-4 rounded-md border border-ink-700 bg-ink-800 p-5 shadow-card"><h2 className="font-display text-xl text-ink-100">Dostupni metali / boje</h2><p className="text-sm text-ink-400">Kupac vidi samo označene opcije u padajućem meniju proizvoda.</p><div className="flex flex-wrap gap-3">{METAL_COLOURS.map((colour) => <label key={colour} className="flex cursor-pointer items-center gap-2 rounded-md border border-ink-600 px-3 py-2 text-sm text-ink-100"><input type="checkbox" checked={form.metalColours.includes(colour)} onChange={() => setForm((current) => ({ ...current, metalColours: current.metalColours.includes(colour) ? current.metalColours.filter((value) => value !== colour) : [...current.metalColours, colour] }))} className="accent-gold" />{colour}</label>)}</div></section>
+    <section className="mt-6 space-y-4 rounded-md border border-ink-700 bg-ink-800 p-5 shadow-card"><h2 className="font-display text-xl text-ink-100">Dostupni metali / boje</h2><p className="text-sm text-ink-400">Kupac vidi samo označene opcije. Prazna cijena nasljeđuje cijenu proizvoda, tako da su sve boje iste dok ne uneseš posebnu cijenu.</p><div className="flex flex-wrap gap-3">{METAL_COLOURS.map((colour) => <label key={colour} className="flex cursor-pointer items-center gap-2 rounded-md border border-ink-600 px-3 py-2 text-sm text-ink-100"><input type="checkbox" checked={form.metalColours.includes(colour)} onChange={() => toggleColour(colour)} className="accent-gold" />{colour}</label>)}</div>{form.metalColours.length > 0 && <div className="space-y-3 border-t border-ink-700 pt-4">{form.metalColours.map((colour) => { const variation = form.colourVariations.find((item) => item.colour === colour) || { colour, price: "", images: [] }; return <div key={colour} className="rounded-md border border-ink-700 bg-ink-900/60 p-4"><div className="grid gap-3 sm:grid-cols-[1fr_180px]"><p className="self-center text-sm font-medium text-ink-100">{colour}</p><label className={label}>Cijena za {colour} (€)<input inputMode="decimal" value={variation.price} onChange={(event) => updateVariation(colour, { price: event.target.value })} placeholder={`Nasljeđuje €${calculatedPrice.toFixed(2)}`} className={input} /></label></div><div className="mt-3"><p className="text-sm font-medium text-ink-200">Slike za {colour}</p><p className="mt-1 text-xs text-ink-400">Dodaj slike direktno sa računara. Prva postaje glavna kada kupac odabere ovu boju.</p><input type="file" accept="image/*" multiple disabled={uploading === colour} onChange={async (event) => { const files = Array.from(event.target.files || []); const uploaded = (await Promise.all(files.map((file) => upload(file, colour)))).filter((url): url is string => Boolean(url)); if (uploaded.length) updateVariation(colour, { images: [...variation.images, ...uploaded] }); event.currentTarget.value = ""; }} className="mt-3 block w-full text-sm text-ink-300 file:mr-3 file:rounded file:border-0 file:bg-gold file:px-3 file:py-2 file:text-sm file:font-semibold file:text-ink-900" />{uploading === colour && <p className="mt-2 text-xs text-gold">Upload slike…</p>}<div className="mt-3 flex flex-wrap gap-2">{variation.images.map((url) => <div key={url} className="relative"><img src={url} alt={`${colour} pregled`} className="h-20 w-20 rounded object-cover" /><button type="button" onClick={() => updateVariation(colour, { images: variation.images.filter((image) => image !== url) })} className="absolute -right-2 -top-2 rounded-full bg-rose px-2 py-0.5 text-xs text-white">×</button></div>)}</div></div></div>; })}</div>}</section>
     <section className="mt-6 space-y-5 rounded-md border border-ink-700 bg-ink-800 p-5 shadow-card"><h2 className="font-display text-xl text-ink-100">Opis</h2><label className={label}>Kratki opis<textarea value={form.shortDescription} onChange={(e) => set("shortDescription", e.target.value)} rows={3} className={input} /></label><label className={label}>Puni opis<textarea value={form.description} onChange={(e) => set("description", e.target.value)} rows={10} className={input} /></label></section>
-    <section className="mt-6 space-y-3 rounded-md border border-ink-700 bg-ink-800 p-5 shadow-card"><h2 className="font-display text-xl text-ink-100">Slike</h2><p className="text-sm text-ink-400">Jedan URL slike po retku. Prva slika je glavna slika proizvoda.</p><textarea value={form.images} onChange={(e) => set("images", e.target.value)} rows={8} className={input} placeholder="https://…" /><div className="flex flex-wrap gap-3">{form.images.split(/\r?\n/).map((url) => url.trim()).filter(Boolean).map((url) => <img key={url} src={url} alt="Pregled proizvoda" className="h-20 w-20 rounded object-cover bg-ink-900" />)}</div></section>
+    <section className="mt-6 space-y-3 rounded-md border border-ink-700 bg-ink-800 p-5 shadow-card"><h2 className="font-display text-xl text-ink-100">Opće slike proizvoda</h2><p className="text-sm text-ink-400">Dodaj slike direktno sa računara. Za slike specifične po boji koristi sekcije iznad.</p><input type="file" accept="image/*" multiple disabled={uploading === "product"} onChange={async (event) => { const files = Array.from(event.target.files || []); const uploaded = (await Promise.all(files.map((file) => upload(file, "product")))).filter((url): url is string => Boolean(url)); if (uploaded.length) setForm((current) => ({ ...current, images: [...current.images, ...uploaded] })); event.currentTarget.value = ""; }} className="block w-full text-sm text-ink-300 file:mr-3 file:rounded file:border-0 file:bg-gold file:px-3 file:py-2 file:text-sm file:font-semibold file:text-ink-900" />{uploading === "product" && <p className="text-xs text-gold">Upload slike…</p>}<div className="flex flex-wrap gap-3">{form.images.map((url) => <div key={url} className="relative"><img src={url} alt="Pregled proizvoda" className="h-20 w-20 rounded object-cover bg-ink-900" /><button type="button" onClick={() => setForm((current) => ({ ...current, images: current.images.filter((image) => image !== url) }))} className="absolute -right-2 -top-2 rounded-full bg-rose px-2 py-0.5 text-xs text-white">×</button></div>)}</div></section>
   </form>;
 }
