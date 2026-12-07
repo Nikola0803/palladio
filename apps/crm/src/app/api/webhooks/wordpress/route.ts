@@ -18,6 +18,15 @@ export async function POST(req: NextRequest) {
 
   switch (event) {
     case "order_status_changed": {
+      // Guest checkout does not emit customer_created, so every order also
+      // upserts its billing contact into the CRM customer list.
+      if (data.customer_email) {
+        await db.insert(kupci).values({
+          ime: data.customer_name || data.customer_email,
+          email: String(data.customer_email).trim().toLowerCase(),
+          kreiran: new Date().toISOString(),
+        }).onConflictDoUpdate({ target: kupci.email, set: { ime: data.customer_name || data.customer_email } });
+      }
       const [sacuvanaNarudzba] = await db
         .insert(narudzbe)
         .values({

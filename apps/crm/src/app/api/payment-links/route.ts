@@ -47,11 +47,16 @@ export async function POST(req: NextRequest) {
   const total = rucniUkupno || !items.length ? Number(iznos) : calculatedTotal;
   if (!total || total < 0.5) return NextResponse.json({ error: "Iznos je obavezan." }, { status: 400 });
   const token = randomUUID();
+  let resolvedCustomerId = kupacId ? Number(kupacId) : null;
+  if (!resolvedCustomerId && kupacEmail) {
+    const [customer] = await db.insert(kupci).values({ ime: kupacIme || kupacEmail, email: String(kupacEmail).trim().toLowerCase(), kreiran: new Date().toISOString() }).onConflictDoUpdate({ target: kupci.email, set: { ime: kupacIme || kupacEmail } }).returning();
+    resolvedCustomerId = customer.id;
+  }
   const [row] = await db
     .insert(paymentLinks)
     .values({
       token,
-      kupacId: kupacId || null,
+      kupacId: resolvedCustomerId,
       kupacIme: kupacIme || null,
       kupacEmail: kupacEmail || null,
       opis: opis || null,
