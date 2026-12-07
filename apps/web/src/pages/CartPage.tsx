@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CART_EVENT, getCachedCart, getCart, removeCartItem, updateCartItem } from "../lib/store-api";
+import { proxied } from "../lib/images";
 import Breadcrumbs from "../components/ui/Breadcrumbs";
 
 interface CartItem {
@@ -83,7 +84,7 @@ export default function CartPage() {
               {cart.items.map((item) => (
                 <li key={item.key} className="flex gap-5 py-6">
                   <Link to={`/product/${slugFromPermalink(item.permalink)}`} className="w-28 h-28 shrink-0 bg-[#f4f3f1]">
-                    {item.images[0] && <img src={item.images[0].src} alt={item.name} className="w-full h-full object-contain" />}
+                    {item.images[0] && <img src={proxied(item.images[0].src)} alt={item.name} className="w-full h-full object-contain" />}
                   </Link>
                   <div className="flex-1 flex flex-col justify-between">
                     <div className="flex justify-between gap-4">

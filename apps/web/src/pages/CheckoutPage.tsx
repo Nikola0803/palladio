@@ -10,6 +10,7 @@ import {
 } from "@stripe/react-stripe-js";
 import Breadcrumbs from "../components/ui/Breadcrumbs";
 import { getCachedCart, getCart } from "../lib/store-api";
+import { proxied } from "../lib/images";
 import { placeOrder, createPaymentIntent, linkPaymentIntentToOrder, type BillingAddress } from "../lib/checkout-api";
 
 const PK = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || "";
@@ -250,7 +251,7 @@ function CheckoutForm({ clientSecret, intentId, initialCart }: { clientSecret: s
                 <div className="flex min-w-0 items-center gap-3">
                   {item.images?.[0]?.thumbnail || item.images?.[0]?.src ? (
                     <img
-                      src={item.images[0].thumbnail || item.images[0].src}
+                      src={proxied(item.images[0].thumbnail || item.images[0].src)}
                       alt={item.images[0].alt || item.name}
                       className="h-14 w-14 shrink-0 object-contain bg-white"
                     />
