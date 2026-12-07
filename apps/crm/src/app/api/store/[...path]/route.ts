@@ -14,6 +14,7 @@ function cors(req: NextRequest) {
     "Access-Control-Allow-Credentials": "true",
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Cart-Token, Nonce",
+    "Access-Control-Expose-Headers": "Nonce, Cart-Token",
     Vary: "Origin",
   };
 }
