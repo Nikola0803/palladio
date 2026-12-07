@@ -3,10 +3,12 @@
  * sessions, no API keys required — safe to call from the browser.
  * Docs: https://developer.woocommerce.com/docs/apis/store-api/
  */
-import { cleanUrl } from "./env";
+import { crmUrl } from "./env";
 
-const WP_URL = cleanUrl(import.meta.env.VITE_WP_URL);
-const STORE_API_BASE = `${WP_URL}/wp-json/wc/store/v1`;
+// palladio.hr now serves the Vercel storefront, while WooCommerce remains on
+// the legacy host. The CRM proxy keeps Store API requests and cart sessions
+// talking to the correct Woo origin.
+const STORE_API_BASE = `${crmUrl(import.meta.env.VITE_CRM_URL)}/api/store`;
 
 async function storeApiFetch(path: string, options: RequestInit = {}) {
   const res = await fetch(`${STORE_API_BASE}${path}`, {
