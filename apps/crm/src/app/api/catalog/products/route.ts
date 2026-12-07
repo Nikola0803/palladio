@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { products } from "@/lib/db/schema";
-import { eq, ilike, or, and, isNull, sql as drizzleSql } from "drizzle-orm";
+import { eq, ilike, notIlike, or, and, isNull, sql as drizzleSql } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +72,8 @@ export async function GET(req: NextRequest) {
   const conditions = [
     isNull(products.parentId),
     eq(products.published, true),
+    // CAD is an internal/service catalogue and must never appear in the shop.
+    notIlike(products.categories, "%CAD Design%"),
   ];
 
   if (category) {

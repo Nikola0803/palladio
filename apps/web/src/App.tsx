@@ -72,7 +72,6 @@ export default function App() {
           <Route path="/shipping-returns" element={<StaticPage slug="shipping-returns" />} />
           <Route path="/faq" element={<StaticPage slug="faq" />} />
           <Route path="/about" element={<AboutPage />} />
-          <Route path="/cad-design" element={<StaticPage slug="cad-design" />} />
           <Route path="/privacy-policy" element={<StaticPage slug="privacy-policy" />} />
           <Route path="/cookies-policy" element={<StaticPage slug="cookies-policy" />} />
           <Route path="/terms-of-use" element={<StaticPage slug="terms-of-use" />} />

@@ -81,6 +81,9 @@ export async function GET(
   if (!row) {
     return NextResponse.json({ error: "Not found" }, { status: 404, headers: CORS });
   }
+  if ((row.categories || "").toLowerCase().includes("cad design")) {
+    return NextResponse.json({ error: "Not found" }, { status: 404, headers: CORS });
+  }
 
   return NextResponse.json(mapProduct(row), { headers: CORS });
 }

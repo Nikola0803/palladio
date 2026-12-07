@@ -5,6 +5,7 @@ import { getCategories } from "../../lib/api";
 import { CART_EVENT, getCart } from "../../lib/store-api";
 import { useWishlist } from "../../lib/wishlist";
 import { cleanUrl } from "../../lib/env";
+import { getBlogPosts } from "../../lib/wp-api";
 import PalladioLogo from "../ui/PalladioLogo";
 import MobileMenu from "./MobileMenu";
 import NavItem from "./NavItem";
@@ -62,6 +63,8 @@ export default function Header() {
   // can show their real WooCommerce subcategories as a dropdown — fully
   // data-driven, reflects wp-admin's actual category structure automatically.
   const { data: allCategories } = useAsync(() => getCategories(), []);
+  const { data: blogPosts } = useAsync(() => getBlogPosts({ perPage: 1 }), []);
+  const hasPublicBlog = Boolean(blogPosts?.length);
   const topLevel = (allCategories || []).filter((c) => c.parent === 0);
   const childrenOf = (parentId: number) => (allCategories || []).filter((c) => c.parent === parentId);
 
@@ -174,8 +177,7 @@ export default function Header() {
       {/* Category nav — "Gold & Silver" and "Engagement & Wedding" are
           static editorial/commission pages (not WooCommerce categories),
           "Jewellery" is a mega menu grouping every other real category,
-          "Grillz" gets its own top-level item, and "Blog" reads real
-          wp-admin posts. */}
+          while "Grillz" gets its own top-level item. */}
       <nav
         aria-label="primary"
         className="hidden lg:flex items-center justify-center gap-10 border-b border-palladio-border pb-3 pt-1"
@@ -200,6 +202,7 @@ export default function Header() {
               <MegaMenu
                 open={jewelleryOpen}
                 topLevel={jewelleryTopLevel}
+                hasPublicBlog={hasPublicBlog}
                 onClose={() => setJewelleryOpen(false)}
                 onMouseEnter={openJewelleryMenu}
                 onMouseLeave={scheduleCloseJewelleryMenu}
@@ -215,13 +218,11 @@ export default function Header() {
         <Link to="/engagement-wedding" className="tracked-label hover:opacity-60 whitespace-nowrap">
           Engagement &amp; Wedding
         </Link>
+        {hasPublicBlog && <Link to="/blog" className="tracked-label hover:opacity-60 whitespace-nowrap">Blog</Link>}
 
-        <Link to="/blog" className="tracked-label hover:opacity-60 whitespace-nowrap">
-          Blog
-        </Link>
       </nav>
 
-      <MobileMenu open={mobileOpen} onClose={() => setMobileOpen(false)} categories={allCategories || []} />
+      <MobileMenu open={mobileOpen} onClose={() => setMobileOpen(false)} categories={allCategories || []} showBlog={hasPublicBlog} />
     </header>
   );
 }

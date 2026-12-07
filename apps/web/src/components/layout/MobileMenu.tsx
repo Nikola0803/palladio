@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import type { Category } from "../../types/catalog";
-import { useIsAdmin } from "../../hooks/useIsAdmin";
 import PalladioLogo from "../ui/PalladioLogo";
 import { CloseIcon } from "../ui/icons";
 
@@ -8,12 +7,13 @@ export default function MobileMenu({
   open,
   onClose,
   categories,
+  showBlog,
 }: {
   open: boolean;
   onClose: () => void;
   categories: Category[];
+  showBlog: boolean;
 }) {
-  const isAdmin = useIsAdmin();
   const topLevel = categories.filter((c) => c.parent === 0);
   const childrenOf = (parentId: number) => categories.filter((c) => c.parent === parentId);
 
@@ -66,9 +66,7 @@ export default function MobileMenu({
           <Link to="/engagement-wedding" onClick={onClose} className="tracked-label px-5 py-4 border-b border-palladio-border block">
             Engagement &amp; Wedding
           </Link>
-          <Link to="/blog" onClick={onClose} className="tracked-label px-5 py-4 border-b border-palladio-border block">
-            Blog
-          </Link>
+          {showBlog && <Link to="/blog" onClick={onClose} className="tracked-label px-5 py-4 border-b border-palladio-border block">Blog</Link>}
           <Link to="/store-locator" onClick={onClose} className="tracked-label px-5 py-4 border-b border-palladio-border">
             Find a Store
           </Link>
@@ -78,11 +76,6 @@ export default function MobileMenu({
           <Link to="/wishlist" onClick={onClose} className="tracked-label px-5 py-4 border-b border-palladio-border">
             My Wishlist
           </Link>
-          {isAdmin && (
-            <Link to="/cad-design" onClick={onClose} className="tracked-label px-5 py-4 border-b border-palladio-border">
-              CAD Design
-            </Link>
-          )}
         </nav>
       </div>
     </div>

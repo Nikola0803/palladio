@@ -1,0 +1,3 @@
+"use client";
+import { useState } from "react";
+export default function StareCijeneButton() { const [message, setMessage] = useState(""); const [busy, setBusy] = useState(false); async function restore() { setBusy(true); const r = await fetch("/api/migracija/cijene", { method: "POST" }); const d = await r.json().catch(() => ({})); setMessage(r.ok ? `Vraćeno cijena: ${d.restored}.` : d.error || "Uvoz nije uspio."); setBusy(false); } return <div className="mt-4 border-t border-ink-700 pt-4"><button onClick={restore} disabled={busy} className="bg-gold px-3 py-1.5 text-xs font-medium text-white rounded-md disabled:opacity-50">{busy ? "Vraćanje cijena…" : "Vrati stare WooCommerce cijene"}</button>{message && <p className="mt-2 text-xs text-ink-400">{message}</p>}</div>; }

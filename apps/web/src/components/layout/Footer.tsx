@@ -34,7 +34,7 @@ const footerColumns = [
 // Placeholder hrefs ("#") until real social handles are confirmed — swap
 // these for the actual Palladio profile URLs.
 const socialLinks = [
-  { label: "Instagram", href: import.meta.env.VITE_INSTAGRAM_URL as string | undefined, Icon: InstagramIcon },
+  { label: "Instagram", href: "https://www.instagram.com/palladioofficial/", Icon: InstagramIcon },
   { label: "TikTok", href: import.meta.env.VITE_TIKTOK_URL as string | undefined, Icon: TiktokIcon },
   { label: "Facebook", href: import.meta.env.VITE_FACEBOOK_URL as string | undefined, Icon: FacebookIcon },
 ].filter((s): s is { label: string; href: string; Icon: typeof InstagramIcon } => Boolean(s.href));

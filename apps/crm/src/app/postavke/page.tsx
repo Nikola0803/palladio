@@ -1,6 +1,7 @@
 import { getSvePostavke } from "@/lib/settings";
 import KonekcijaKartica from "@/components/KonekcijaKartica";
 import WooUvozDugme from "@/components/WooUvozDugme";
+import StareCijeneButton from "@/components/StareCijeneButton";
 import { Database, Check } from "lucide-react";
 
 export const revalidate = 0;
@@ -60,6 +61,7 @@ export default async function PostavkePage() {
           }}
           dodatnoIspod={<WooUvozDugme />}
         />
+        <StareCijeneButton />
 
         <KonekcijaKartica
           naziv="Cijena zlata"

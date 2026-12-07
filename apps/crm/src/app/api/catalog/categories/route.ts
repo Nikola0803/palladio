@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { products } from "@/lib/db/schema";
-import { eq, isNull, sql as drizzleSql } from "drizzle-orm";
+import { and, eq, notIlike } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   const rows = await db
     .select({ categories: products.categories, images: products.images })
     .from(products)
-    .where(eq(products.published, true));
+    .where(and(eq(products.published, true), notIlike(products.categories, "%CAD Design%")));
 
   // Count products per category
   const counts = new Map<string, number>();
