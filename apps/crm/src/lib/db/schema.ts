@@ -64,6 +64,7 @@ export const radniNalozi = pgTable("radni_nalozi", {
   status: text("status").default("u_izradi"),
   izvorNarudzbaId: integer("izvor_narudzba_id"),
   potrebniMaterijali: text("potrebni_materijali"),
+  slika: text("slika"),
 });
 
 export const gotoviProizvodi = pgTable("gotovi_proizvodi", {

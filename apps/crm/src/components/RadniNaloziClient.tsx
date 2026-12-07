@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Plus, X, CheckCircle2, AlertTriangle } from "lucide-react";
 
 type Nalog = {
@@ -13,6 +13,9 @@ type Nalog = {
   utrosenoG: number | null;
   status: string | null;
   potrebniMaterijali: string | null;
+  kamenjeOpis: string | null;
+  potrosniMaterijalOpis: string | null;
+  slika: string | null;
   izvorNarudzbaId: number | null;
 };
 
@@ -32,6 +35,8 @@ export default function RadniNaloziClient({ pocetniNalozi }: { pocetniNalozi: Na
   const [nalozi, setNalozi] = useState(pocetniNalozi);
   const [formaOtvorena, setFormaOtvorena] = useState(false);
   const [zavrsavanjeId, setZavrsavanjeId] = useState<number | null>(null);
+  const [trazi, setTrazi] = useState("");
+  const [otvorenId, setOtvorenId] = useState<number | null>(null);
 
   const [novi, setNovi] = useState({
     brojNaloga: "",
@@ -41,6 +46,7 @@ export default function RadniNaloziClient({ pocetniNalozi }: { pocetniNalozi: Na
     utrosenoG: "",
     kamenjeOpis: "",
     potrosniMaterijalOpis: "",
+    slika: "",
   });
 
   const [zavrsi, setZavrsi] = useState({
@@ -69,9 +75,11 @@ export default function RadniNaloziClient({ pocetniNalozi }: { pocetniNalozi: Na
         utrosenoG: "",
         kamenjeOpis: "",
         potrosniMaterijalOpis: "",
+        slika: "",
       });
     }
   }
+  const filtrirani = useMemo(() => nalozi.filter((n) => `${n.brojNaloga} ${n.opisProizvoda}`.toLowerCase().includes(trazi.toLowerCase())), [nalozi, trazi]);
 
   async function zavrsiNalog(id: number) {
     if (!zavrsi.sifraGotovog || !zavrsi.tezinaGotovogG) return;
@@ -96,6 +104,7 @@ export default function RadniNaloziClient({ pocetniNalozi }: { pocetniNalozi: Na
   return (
     <div>
       <div className="flex justify-end mb-4">
+        <input value={trazi} onChange={(e) => setTrazi(e.target.value)} placeholder="Pretraži naloge..." className="mr-auto w-56 bg-ink-900 border border-ink-700 rounded-md px-3 text-sm text-ink-100" />
         <button
           onClick={() => setFormaOtvorena((f) => !f)}
           className="flex items-center gap-2 bg-gold text-white px-4 py-2.5 rounded-md text-sm font-medium hover:bg-gold-light transition-colors shadow-card"
@@ -115,6 +124,7 @@ export default function RadniNaloziClient({ pocetniNalozi }: { pocetniNalozi: Na
             <Polje label="Čistoća" value={novi.cistoca} onChange={(v) => setNovi((s) => ({ ...s, cistoca: v }))} placeholder="585" />
             <Polje label="Utrošeno (g)" value={novi.utrosenoG} onChange={(v) => setNovi((s) => ({ ...s, utrosenoG: v }))} placeholder="4.2" tip="number" />
             <Polje label="Kamenje (opis)" value={novi.kamenjeOpis} onChange={(v) => setNovi((s) => ({ ...s, kamenjeOpis: v }))} placeholder="Opciono" />
+            <Polje label="URL slike" value={novi.slika} onChange={(v) => setNovi((s) => ({ ...s, slika: v }))} placeholder="https://..." />
           </div>
           <button
             onClick={kreirajNalog}
@@ -129,14 +139,15 @@ export default function RadniNaloziClient({ pocetniNalozi }: { pocetniNalozi: Na
       )}
 
       <div className="grid grid-cols-1 gap-3">
-        {nalozi.map((n) => (
+        {filtrirani.map((n) => (
           <div key={n.id} className="rounded-md border border-ink-700 bg-ink-800 shadow-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-3">
+              <button onClick={() => setOtvorenId(otvorenId === n.id ? null : n.id)} className="flex items-center gap-3 text-left">
+                {n.slika && <img src={n.slika} alt="" className="w-10 h-10 rounded object-cover" />}
                 <span className="font-mono text-sm text-ink-100">{n.brojNaloga}</span>
                 <span className="text-sm text-ink-100">{n.opisProizvoda}</span>
                 {n.metal && <span className="hallmark">{n.metal}</span>}
-              </div>
+              </button>
               <span
                 className={`text-xs px-2 py-0.5 rounded-stamp border ${STATUS_STYLE[n.status ?? "u_izradi"]}`}
               >
@@ -147,6 +158,10 @@ export default function RadniNaloziClient({ pocetniNalozi }: { pocetniNalozi: Na
               Počeo {n.datumPocetka}
               {n.utrosenoG ? ` · utrošeno ${n.utrosenoG} g` : ""}
             </div>
+            {otvorenId === n.id && <div className="mt-3 pt-3 border-t border-ink-700 text-sm text-ink-100">
+              {n.slika && <img src={n.slika} alt={n.opisProizvoda} className="w-40 h-40 object-cover rounded mb-3" />}
+              <p>Metal: {n.metal || "—"}</p><p>Kamenje: {n.kamenjeOpis || "—"}</p><p>Materijal: {n.potrosniMaterijalOpis || "—"}</p>
+            </div>}
 
             {n.potrebniMaterijali && (
               <div className="mt-2 flex items-start gap-2 bg-rose/10 border border-rose/30 rounded-md px-3 py-2">

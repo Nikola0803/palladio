@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { radniNalozi, sirovine } from "@/lib/db/schema";
+import { ensureOperationalFields } from "@/lib/schema-upgrades";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,9 @@ export async function POST(req: NextRequest) {
     utrosenoG,
     kamenjeOpis,
     potrosniMaterijalOpis,
+    slika,
   } = await req.json();
+  await ensureOperationalFields();
 
   if (!brojNaloga || !opisProizvoda || !vrstaMetala || !cistoca || !utrosenoG) {
     return NextResponse.json({ error: "Nedostaju obavezna polja" }, { status: 400 });
@@ -45,6 +48,7 @@ export async function POST(req: NextRequest) {
       kamenjeOpis,
       potrosniMaterijalOpis,
       status: "u_izradi",
+      slika: typeof slika === "string" ? slika : null,
     })
     .returning();
 

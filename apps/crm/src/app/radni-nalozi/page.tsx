@@ -2,10 +2,12 @@ import { db } from "@/lib/db";
 import { radniNalozi } from "@/lib/db/schema";
 import { desc } from "drizzle-orm";
 import RadniNaloziClient from "@/components/RadniNaloziClient";
+import { ensureOperationalFields } from "@/lib/schema-upgrades";
 
 export const revalidate = 0;
 
 export default async function RadniNaloziPage() {
+  await ensureOperationalFields();
   const nalozi = await db.select().from(radniNalozi).orderBy(desc(radniNalozi.id));
 
   return (
