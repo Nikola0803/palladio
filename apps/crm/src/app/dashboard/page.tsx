@@ -96,15 +96,15 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <StatCard
-          label="Cijena zlata (22K / 925 / g)"
+          label="Cijena zlata (24K / g)"
           value={
             data.zadnjaCijenaZlata
-              ? `€${data.zadnjaCijenaZlata.cijenaEurPoGramu925?.toFixed(2)}`
+              ? `€${(data.zadnjaCijenaZlata.cijenaEurPoUnci / 31.1035).toFixed(2)}`
               : "—"
           }
           sub={
             data.zadnjaCijenaZlata
-              ? `24K spot: €${(data.zadnjaCijenaZlata.cijenaEurPoUnci / 31.1035).toFixed(2)} / g · ažurirano ${new Date(
+              ? `585 (14K): €${data.zadnjaCijenaZlata.cijenaEurPoGramu585?.toFixed(2)} / g · ažurirano ${new Date(
                   data.zadnjaCijenaZlata.vrijeme
                 ).toLocaleTimeString("hr-HR", {
                   hour: "2-digit",
