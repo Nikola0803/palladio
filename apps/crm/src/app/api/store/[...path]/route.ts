@@ -26,20 +26,23 @@ export async function OPTIONS(req: NextRequest) {
 async function proxy(req: NextRequest, params: { path: string[] }) {
   const query = req.nextUrl.search;
   const body = ["GET", "HEAD"].includes(req.method) ? undefined : Buffer.from(await req.arrayBuffer());
-  const response = await new Promise<{ status: number; headers: Record<string, string | string[] | undefined>; body: Buffer }>((resolve, reject) => {
+  type UpstreamResponse = { status: number; headers: Record<string, string | string[] | undefined>; body: Buffer };
+  const upstreamPath = `/wp-json/wc/store/v1/${params.path.map(encodeURIComponent).join("/")}${query}`;
+  const callWoo = (method: string, path: string, payload?: Buffer, extraHeaders: Record<string, string> = {}) => new Promise<UpstreamResponse>((resolve, reject) => {
     const upstream = request({
       hostname: WORDPRESS_HOST,
       port: 443,
       servername: WORDPRESS_HOST,
-      method: req.method,
-      path: `/wp-json/wc/store/v1/${params.path.map(encodeURIComponent).join("/")}${query}`,
+      method,
+      path,
       headers: {
         "Content-Type": req.headers.get("content-type") || "application/json",
         Accept: req.headers.get("accept") || "application/json",
         ...(req.headers.get("cookie") ? { Cookie: req.headers.get("cookie")! } : {}),
         ...(req.headers.get("cart-token") ? { "Cart-Token": req.headers.get("cart-token")! } : {}),
         ...(req.headers.get("nonce") ? { Nonce: req.headers.get("nonce")! } : {}),
-        ...(body ? { "Content-Length": String(body.length) } : {}),
+        ...(payload ? { "Content-Length": String(payload.length) } : {}),
+        ...extraHeaders,
       },
       lookup: (_hostname, options, callback) => options.all
         ? callback(null, [{ address: HOSTINGER_IP, family: 4 }])
@@ -50,9 +53,27 @@ async function proxy(req: NextRequest, params: { path: string[] }) {
       res.on("end", () => resolve({ status: res.statusCode || 502, headers: res.headers, body: Buffer.concat(chunks) }));
     });
     upstream.on("error", reject);
-    if (body?.length) upstream.write(body);
+    if (payload?.length) upstream.write(payload);
     upstream.end();
   });
+
+  // A cart mutation must carry a Woo nonce.  The browser normally obtains it
+  // from GET /cart, but bootstrap it here as well so an expired/stale frontend
+  // bundle can never leave a shopper with a 401 "Missing the Nonce header".
+  let response: UpstreamResponse;
+  const missingNonce = !req.headers.get("nonce");
+  const needsNonce = !["GET", "HEAD"].includes(req.method) && (params.path[0] === "cart" || params.path[0] === "checkout");
+  if (needsNonce && missingNonce) {
+    const cart = await callWoo("GET", "/wp-json/wc/store/v1/cart");
+    const nonce = Array.isArray(cart.headers.nonce) ? cart.headers.nonce[0] : cart.headers.nonce;
+    const cartToken = Array.isArray(cart.headers["cart-token"]) ? cart.headers["cart-token"][0] : cart.headers["cart-token"];
+    response = await callWoo(req.method, upstreamPath, body, {
+      ...(nonce ? { Nonce: nonce } : {}),
+      ...(cartToken ? { "Cart-Token": cartToken } : {}),
+    });
+  } else {
+    response = await callWoo(req.method, upstreamPath, body);
+  }
 
   const headers = new Headers({ ...cors(req), "Content-Type": String(response.headers["content-type"] || "application/json") });
   for (const [key, value] of Object.entries(response.headers)) {

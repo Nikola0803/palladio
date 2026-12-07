@@ -248,11 +248,20 @@ function CheckoutForm({ clientSecret, intentId }: { clientSecret: string; intent
             </h2>
 
             {cart?.items.map((item: CartData["items"][0]) => (
-              <div key={item.key} className="flex justify-between text-sm mb-3 gap-3">
-                <span className="text-palladio-grey leading-snug">
-                  {item.name}
-                  <span className="opacity-60 ml-1">× {item.quantity}</span>
-                </span>
+              <div key={item.key} className="flex justify-between text-sm mb-4 gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  {item.images?.[0]?.thumbnail || item.images?.[0]?.src ? (
+                    <img
+                      src={item.images[0].thumbnail || item.images[0].src}
+                      alt={item.images[0].alt || item.name}
+                      className="h-14 w-14 shrink-0 object-contain bg-white"
+                    />
+                  ) : null}
+                  <span className="text-palladio-grey leading-snug">
+                    {item.name}
+                    <span className="opacity-60 ml-1">× {item.quantity}</span>
+                  </span>
+                </div>
                 <span className="shrink-0 font-medium">
                   {money(item.totals.line_total, item.totals.currency_minor_unit, currCode)}
                 </span>

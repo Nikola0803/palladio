@@ -9,10 +9,12 @@ import { crmUrl } from "./env";
 // the legacy host. The CRM proxy keeps Store API requests and cart sessions
 // talking to the correct Woo origin.
 const STORE_API_BASE = `${crmUrl(import.meta.env.VITE_CRM_URL)}/api/store`;
-let storeNonce = "";
-let cartToken = "";
+const CART_TOKEN_KEY = "palladio:woo-cart-token";
+const CART_NONCE_KEY = "palladio:woo-cart-nonce";
+let storeNonce = typeof window === "undefined" ? "" : window.localStorage.getItem(CART_NONCE_KEY) || "";
+let cartToken = typeof window === "undefined" ? "" : window.localStorage.getItem(CART_TOKEN_KEY) || "";
 
-async function storeApiFetch(path: string, options: RequestInit = {}) {
+export async function storeApiFetch<T = any>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${STORE_API_BASE}${path}`, {
     ...options,
     credentials: "include",
@@ -25,13 +27,19 @@ async function storeApiFetch(path: string, options: RequestInit = {}) {
   });
   const nextNonce = res.headers.get("Nonce");
   const nextCartToken = res.headers.get("Cart-Token");
-  if (nextNonce) storeNonce = nextNonce;
-  if (nextCartToken) cartToken = nextCartToken;
+  if (nextNonce) {
+    storeNonce = nextNonce;
+    window.localStorage.setItem(CART_NONCE_KEY, nextNonce);
+  }
+  if (nextCartToken) {
+    cartToken = nextCartToken;
+    window.localStorage.setItem(CART_TOKEN_KEY, nextCartToken);
+  }
   if (!res.ok) {
     const body = await res.text();
     throw new Error(`Store API error ${res.status}: ${body}`);
   }
-  return res.json();
+  return res.json() as Promise<T>;
 }
 
 export const CART_EVENT = "palladio:cart-changed";

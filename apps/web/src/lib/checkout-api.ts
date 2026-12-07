@@ -10,12 +10,10 @@
  * (kompatibilnost za slučaj da CRM nije deployat).
  */
 
-import { cleanUrl, crmUrl } from "./env";
+import { crmUrl } from "./env";
+import { storeApiFetch } from "./store-api";
 
-const WP_URL  = cleanUrl(import.meta.env.VITE_WP_URL);
 const CRM_URL = crmUrl(import.meta.env.VITE_CRM_URL);
-
-const STORE_BASE = `${WP_URL}/wp-json/wc/store/v1`;
 
 export interface BillingAddress {
   first_name: string;
@@ -50,31 +48,8 @@ export interface CheckoutResult {
   };
 }
 
-let _nonce: string | null = null;
-async function getStoreNonce(): Promise<string> {
-  if (_nonce) return _nonce;
-  const res = await fetch(`${STORE_BASE}/cart`, { credentials: "include" });
-  _nonce = res.headers.get("X-WC-Store-API-Nonce") || "";
-  return _nonce;
-}
-
-async function storeFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${STORE_BASE}${path}`, {
-    ...options,
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      "X-WC-Store-API-Nonce": await getStoreNonce(),
-      ...(options.headers || {}),
-    },
-  });
-  const body = await res.json();
-  if (!res.ok) throw new Error(body?.message || `Store API ${res.status}`);
-  return body;
-}
-
 export async function placeOrder(payload: CheckoutPayload): Promise<CheckoutResult> {
-  return storeFetch<CheckoutResult>("/checkout", {
+  return storeApiFetch<CheckoutResult>("/checkout", {
     method: "POST",
     body: JSON.stringify(payload),
   });
@@ -102,16 +77,7 @@ export async function createPaymentIntent(
     return data;
   }
 
-  // Stari WordPress endpoint (fallback)
-  const res = await fetch(`${WP_URL}/wp-json/palladio-stripe/v1/create-intent`, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ amount: amountCents, currency, order_id: orderId }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data?.message || "Greška PaymentIntent");
-  return data;
+  throw new Error("Stripe checkout nije konfiguriran.");
 }
 
 export async function linkPaymentIntentToOrder(intentId: string, clientSecret: string, orderId: number): Promise<void> {
