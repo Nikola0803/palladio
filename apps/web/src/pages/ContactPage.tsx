@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import Breadcrumbs from "../components/ui/Breadcrumbs";
 import { crmUrl } from "../lib/env";
 
@@ -44,6 +45,8 @@ interface FormState {
   consent: boolean;
 }
 
+type ReferenceImage = { name: string; type: string; data: string } | null;
+
 const initialState: FormState = {
   title: TITLES[0],
   subject: "",
@@ -57,7 +60,14 @@ const initialState: FormState = {
 };
 
 export default function ContactPage() {
-  const [form, setForm] = useState<FormState>(initialState);
+  const [searchParams] = useSearchParams();
+  const requestedProduct = searchParams.get("product") || "";
+  const requestedMetal = searchParams.get("metal") || "";
+  const [form, setForm] = useState<FormState>(() => ({
+    ...initialState,
+    subject: SUBJECTS.includes(searchParams.get("subject") || "") ? searchParams.get("subject")! : "",
+  }));
+  const [referenceImage, setReferenceImage] = useState<ReferenceImage>(null);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -66,13 +76,14 @@ export default function ContactPage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!form.consent) return;
+    const customOrder = form.subject === "Custom Order / Design Request";
+    if (!form.consent || (customOrder && !referenceImage)) return;
     setStatus("sending");
     try {
       const response = await fetch(`${crmUrl(import.meta.env.VITE_CRM_URL)}/api/contact`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, product: requestedProduct, metal: requestedMetal, referenceImage }),
       });
       if (!response.ok) throw new Error("Kontakt forma nije poslana.");
       setStatus("sent");
@@ -85,6 +96,7 @@ export default function ContactPage() {
   const inputClass =
     "w-full border border-palladio-border bg-white px-4 py-3 text-sm outline-none focus:border-black placeholder:text-palladio-grey";
   const labelClass = "tracked-label text-xs mb-2 block";
+  const customOrder = form.subject === "Custom Order / Design Request";
 
   return (
     <>
@@ -94,6 +106,12 @@ export default function ContactPage() {
         <h1 className="bv-title md:text-[22px] text-center mb-12">Contact Us</h1>
 
         <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+          {requestedProduct && (
+            <div className="md:col-span-2 border border-palladio-border bg-palladio-offwhite px-4 py-3 text-sm">
+              <span className="tracked-label text-[10px] block mb-1">Piece selected</span>
+              {requestedProduct}{requestedMetal ? ` - ${requestedMetal}` : ""}
+            </div>
+          )}
           <div>
             <label className={labelClass}>Title *</label>
             <select
@@ -109,6 +127,27 @@ export default function ContactPage() {
               ))}
             </select>
           </div>
+
+          {customOrder && (
+            <div className="md:col-span-2">
+              <label className={labelClass}>Reference image *</label>
+              <input
+                required
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return setReferenceImage(null);
+                  if (file.size > 3 * 1024 * 1024) { e.target.value = ""; return setReferenceImage(null); }
+                  const reader = new FileReader();
+                  reader.onload = () => setReferenceImage({ name: file.name, type: file.type, data: String(reader.result).split(",")[1] || "" });
+                  reader.readAsDataURL(file);
+                }}
+                className={inputClass}
+              />
+              <p className="mt-2 text-xs text-palladio-grey">Obavezno za custom order. JPG, PNG ili WebP, do 3 MB.{referenceImage ? ` Odabrano: ${referenceImage.name}` : ""}</p>
+            </div>
+          )}
 
           <div>
             <label className={labelClass}>Subject *</label>

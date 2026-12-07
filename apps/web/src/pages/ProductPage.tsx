@@ -59,6 +59,12 @@ export default function ProductPage() {
   const images = product.images?.length ? product.images : [];
   const mainImage = images[activeImage] || images[0];
   const hasPrice = Number(product.sale_price || product.price) > 0;
+  const selectedMetal = colorAttrs
+    .map((a) => selectedVariation[a.taxonomy || a.name])
+    .filter(Boolean)
+    .join(", ");
+  const contactParams = new URLSearchParams({ product: product.name });
+  if (selectedMetal) contactParams.set("metal", selectedMetal);
 
   async function handleShare() {
     const shareData = { title: product!.name, url: window.location.href };
@@ -194,10 +200,16 @@ export default function ProductPage() {
               variation={variationPayload.length ? variationPayload : undefined}
             />}
             <a
-              href={`/contact-us?product=${encodeURIComponent(product.name)}`}
+              href={`/contact-us?${contactParams.toString()}`}
               className="btn-outline w-full block text-center"
             >
               {hasPrice ? "Ask About This Piece" : "Request a Quote"}
+            </a>
+            <a
+              href={`/contact-us?${new URLSearchParams({ product: product.name, ...(selectedMetal ? { metal: selectedMetal } : {}), subject: "Custom Order / Design Request" }).toString()}`}
+              className="btn-outline w-full block text-center"
+            >
+              Create a Custom Version
             </a>
           </div>
 
