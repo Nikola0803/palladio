@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { useAsync } from "../hooks/useAsync";
 import { getProductBySlug, getProducts } from "../lib/api";
 import AddToCartForm from "../components/product/AddToCartForm";
-import ColorSwitcher, { getColorHex, isColorAttribute } from "../components/product/ColorSwitcher";
+import { isColorAttribute } from "../components/product/ColorSwitcher";
 import ProductCard from "../components/product/ProductCard";
 import Breadcrumbs from "../components/ui/Breadcrumbs";
 import { toggleWishlist, useWishlist } from "../lib/wishlist";
@@ -20,11 +20,15 @@ export default function ProductPage() {
 
   // Variations are imported into the CRM catalog; storefront never depends on
   // a live WooCommerce endpoint for colour/metal selection.
-  const colorAttrs = (product?.attributes || []).filter((a) => a.options?.length && isColorAttribute(a.name));
-  const variationPayload = colorAttrs.flatMap((a) => {
-    const value = selectedVariation[a.name];
-    return value ? [{ attribute: a.name, value }] : [];
-  });
+  const importedColorAttr = (product?.attributes || []).find((a) => a.options?.length && isColorAttribute(a.name));
+  // The historic export is not present in this checkout, so show the standard
+  // Palladio metal choices until its attributes are imported into CRM.
+  const metalAttribute = importedColorAttr?.name || "Metal colour";
+  const metalOptions = importedColorAttr?.options?.length
+    ? importedColorAttr.options
+    : ["Yellow Gold", "White Gold", "Rose Gold", "Silver"];
+  const selectedMetalValue = selectedVariation[metalAttribute] || "";
+  const variationPayload = selectedMetalValue ? [{ attribute: metalAttribute, value: selectedMetalValue }] : [];
 
   const primaryCategory = product?.categories?.[0];
   const { data: related } = useAsync(
@@ -51,10 +55,7 @@ export default function ProductPage() {
   const images = product.images?.length ? product.images : [];
   const mainImage = images[activeImage] || images[0];
   const hasPrice = Number(product.sale_price || product.price) > 0;
-  const selectedMetal = colorAttrs
-    .map((a) => selectedVariation[a.name])
-    .filter(Boolean)
-    .join(", ");
+  const selectedMetal = selectedMetalValue;
   const contactParams = new URLSearchParams({ product: product.name });
   if (selectedMetal) contactParams.set("metal", selectedMetal);
 
@@ -162,26 +163,18 @@ export default function ProductPage() {
             />
           )}
 
-          {colorAttrs.length > 0 && (
+          {(
             <div className="mb-2">
-              {colorAttrs.map((a) => (
-                <ColorSwitcher
-                  key={a.name}
-                  attributeName={a.name}
-                  options={(a.options || []).map((name) => ({
-                    value: name,
-                    slug: name.toLowerCase().replace(/\s+/g, "-"),
-                    hex: getColorHex(name),
-                  }))}
-                  selected={selectedVariation[a.name] ?? null}
-                  onSelect={(slug) =>
-                    setSelectedVariation((prev) => ({
-                      ...prev,
-                      [a.name]: slug,
-                    }))
-                  }
-                />
-              ))}
+              <label className="tracked-label text-xs mb-3 block" htmlFor="metal-colour">Metal colour</label>
+              <select
+                id="metal-colour"
+                value={selectedMetalValue}
+                onChange={(e) => setSelectedVariation((prev) => ({ ...prev, [metalAttribute]: e.target.value }))}
+                className="w-full border border-palladio-border bg-white px-4 py-3 text-sm outline-none focus:border-black"
+              >
+                <option value="">Select metal colour</option>
+                {metalOptions.map((metal) => <option key={metal} value={metal}>{metal}</option>)}
+              </select>
             </div>
           )}
 

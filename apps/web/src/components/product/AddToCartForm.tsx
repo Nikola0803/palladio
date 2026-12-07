@@ -54,8 +54,7 @@ export default function AddToCartForm({
 
       {status === "error" && (
         <p className="text-xs text-red-600">
-          Couldn&apos;t reach the WooCommerce Store API. Confirm VITE_WP_URL is set and the site's
-          Store API is reachable (see .env.example).
+          We couldn&apos;t add this item to the bag. Please try again in a moment.
         </p>
       )}
     </div>

@@ -18,6 +18,7 @@ const PUBLIC_PATHS = [
   "/api/stripe/webhook",
   "/api/products",
   "/api/catalog/",
+  "/api/store/",
   "/api/blog/",
   "/api/wp-image",
   "/plati/",
