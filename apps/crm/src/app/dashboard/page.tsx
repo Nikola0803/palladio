@@ -8,6 +8,7 @@ import {
   dnevnikZapisi,
 } from "@/lib/db/schema";
 import { desc, eq, sql } from "drizzle-orm";
+import { ensureOperationalFields } from "@/lib/schema-upgrades";
 import StatCard from "@/components/StatCard";
 import DnevnikClient from "@/components/DnevnikClient";
 import {
@@ -22,6 +23,7 @@ import {
 export const revalidate = 0;
 
 async function getData() {
+  await ensureOperationalFields();
   const [zadnjaCijenaZlata] = await db
     .select()
     .from(cijenaZlataPovijest)
