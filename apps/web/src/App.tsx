@@ -12,10 +12,19 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
   }
   render() {
     if (this.state.error) {
+      // Vite code-split filenames change on a deployment. If a visitor keeps
+      // an older tab open, its shell can point to a removed chunk. Refresh
+      // once to load the current deployment instead of leaving a dead page.
+      const chunkLoadError = /Failed to fetch dynamically imported module|Importing a module script failed/i.test(this.state.error.message);
+      if (chunkLoadError && typeof window !== "undefined" && !sessionStorage.getItem("palladio-chunk-reloaded")) {
+        sessionStorage.setItem("palladio-chunk-reloaded", "1");
+        window.location.reload();
+        return null;
+      }
       return (
         <div style={{ padding: "2rem", fontFamily: "sans-serif" }}>
           <h2>Something went wrong</h2>
-          <pre style={{ color: "red", whiteSpace: "pre-wrap" }}>{this.state.error.message}</pre>
+          <p>Please refresh the page and try again.</p>
         </div>
       );
     }
