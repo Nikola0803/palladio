@@ -3,7 +3,7 @@ import { products } from "@/lib/db/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { ensureOperationalFields } from "@/lib/schema-upgrades";
 
-type GoldPrice = { cijenaEurPoGramu585: number; cijenaEurPoGramu750: number; cijenaEurPoGramu925: number };
+type GoldPrice = { cijenaEurPoGramu585: number; cijenaEurPoGramu750: number; cijenaEurPoGramu925: number | null };
 
 function gramPrice(purity: string | null, price: GoldPrice) {
   if (purity === "585") return price.cijenaEurPoGramu585;

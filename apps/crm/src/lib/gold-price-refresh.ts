@@ -33,7 +33,11 @@ export async function refreshGoldPriceIfStale(force = false) {
     })
     .returning();
 
-  const changed = await repriceConfiguredCatalog(price);
+  const changed = await repriceConfiguredCatalog({
+    cijenaEurPoGramu585: price.eurPoGramu585,
+    cijenaEurPoGramu750: price.eurPoGramu750,
+    cijenaEurPoGramu925: price.eurPoGramu925,
+  });
   const siteUrl = (await getPostavka("WC_SITE_URL")) || await getPostavka("WP_SITE_URL");
   const consumerKey = await getPostavka("WOOCOMMERCE_CONSUMER_KEY");
   const consumerSecret = await getPostavka("WOOCOMMERCE_CONSUMER_SECRET");

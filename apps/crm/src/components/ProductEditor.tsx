@@ -16,15 +16,27 @@ function parseImages(images: string | null) {
 }
 
 type GoldPrice = { vrijeme: string; cijenaEurPoGramu585: number | null; cijenaEurPoGramu750: number | null; cijenaEurPoGramu925: number | null };
+const METAL_COLOURS = ["Yellow Gold", "White Gold", "Rose Gold", "Silver"];
+
+function colourOptions(attributes: unknown): string[] {
+  if (!Array.isArray(attributes)) return [];
+  const colour = attributes.find((item: any) => /colou?r|metal/i.test(String(item?.name || "")));
+  return Array.isArray(colour?.options) ? colour.options.map(String).filter((value: string) => METAL_COLOURS.includes(value)) : [];
+}
+
+function nonColourAttributes(attributes: unknown) {
+  return Array.isArray(attributes) ? attributes.filter((item: any) => !/colou?r|metal/i.test(String(item?.name || ""))) : [];
+}
 
 export default function ProductEditor({ product, goldPrice }: { product: Product; goldPrice: GoldPrice | null }) {
   const router = useRouter();
   const [form, setForm] = useState({
     name: product.name, slug: product.slug || "", sku: product.sku || "",
     shortDescription: product.shortDescription || "", description: product.description || "",
-    categories: product.categories || "", regularPrice: product.regularPrice?.toString() || "",
+    categories: product.categories || "", minimumPrice: (product.minimumPrice ?? product.regularPrice)?.toString() || "",
     salePrice: product.salePrice?.toString() || "", published: product.published ?? true,
     metalPurity: product.metalPurity || "585", totalWeight: product.totalWeight || "",
+    metalColours: colourOptions(product.attributes),
     images: parseImages(product.images).join("\n"),
   });
   const [saving, setSaving] = useState(false);
@@ -33,14 +45,16 @@ export default function ProductEditor({ product, goldPrice }: { product: Product
   const input = "mt-1 w-full rounded-md border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-100 outline-none focus:border-gold";
   const label = "block text-sm font-medium text-ink-200";
   const goldPerGram = form.metalPurity === "925" ? goldPrice?.cijenaEurPoGramu925 : form.metalPurity === "750" ? goldPrice?.cijenaEurPoGramu750 : goldPrice?.cijenaEurPoGramu585;
-  const metalValue = goldPerGram && Number(form.totalWeight) > 0 ? goldPerGram * Number(form.totalWeight) : null;
+  const metalValue = goldPerGram && Number(form.totalWeight) > 0 ? Math.round(goldPerGram * Number(form.totalWeight) * 100) / 100 : null;
+  const minimumPrice = Number(form.minimumPrice) || 0;
+  const calculatedPrice = metalValue && metalValue > minimumPrice * 1.05 ? metalValue : minimumPrice;
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
     setSaving(true); setError("");
     const response = await fetch(`/api/admin/products/${product.id}`, {
       method: "PUT", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, images: form.images.split(/\r?\n/).map((image) => image.trim()).filter(Boolean) }),
+      body: JSON.stringify({ ...form, attributes: [...nonColourAttributes(product.attributes), ...(form.metalColours.length ? [{ name: "COLOR", value: form.metalColours.join(", "), options: form.metalColours }] : [])], images: form.images.split(/\r?\n/).map((image) => image.trim()).filter(Boolean) }),
     });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
@@ -63,11 +77,11 @@ export default function ProductEditor({ product, goldPrice }: { product: Product
         <label className="flex cursor-pointer items-center gap-2 text-sm text-ink-200"><input type="checkbox" checked={form.published} onChange={(e) => set("published", e.target.checked)} className="h-4 w-4 accent-gold" /> Prikazuj proizvod na sajtu</label>
       </section>
       <section className="space-y-5 rounded-md border border-ink-700 bg-ink-800 p-5 shadow-card"><h2 className="font-display text-xl text-ink-100">Cijene</h2>
-        <div className="grid gap-4 sm:grid-cols-2"><label className={label}>Redovna cijena (€)<input inputMode="decimal" value={form.regularPrice} onChange={(e) => set("regularPrice", e.target.value)} className={input} /></label><label className={label}>Akcijska cijena (€)<input inputMode="decimal" value={form.salePrice} onChange={(e) => set("salePrice", e.target.value)} className={input} /></label></div>
-        <p className="text-sm text-ink-400">Ostavi akcijsku cijenu praznom ako proizvod nije na akciji.</p>
+        <div className="grid gap-4 sm:grid-cols-2"><label className={label}>Ručna minimalna cijena (€)<input inputMode="decimal" value={form.minimumPrice} onChange={(e) => set("minimumPrice", e.target.value)} className={input} /><span className="mt-1 block text-xs font-normal text-ink-400">Ova cijena se nikad ne spušta automatski.</span></label><label className={label}>Akcijska cijena (€)<input inputMode="decimal" value={form.salePrice} onChange={(e) => set("salePrice", e.target.value)} className={input} /><span className="mt-1 block text-xs font-normal text-ink-400">Ostavi prazno ako nema akcije.</span></label></div>
       </section>
     </div>
-    <section className="mt-6 space-y-4 rounded-md border border-gold/30 bg-gold/5 p-5 shadow-card"><h2 className="font-display text-xl text-ink-100">Kalkulacija zlata</h2><p className="text-sm text-ink-400">Ako ostaviš postojeću cijenu bez gramaže, ona ostaje fallback. Kad spremiš jednu čistoću i gramažu, cijena se automatski mijenja sa spot cijenom zlata.</p><div className="grid gap-4 sm:grid-cols-2"><label className={label}>Čistoća<select value={form.metalPurity} onChange={(e) => set("metalPurity", e.target.value)} className={input}><option value="585">585 (14K / 58,5% zlata)</option><option value="750">750 (18K / 75% zlata)</option><option value="925">925 (22K / 92,5% zlata)</option></select></label><label className={label}>Gramaža<input inputMode="decimal" placeholder="npr. 12.5" value={form.totalWeight} onChange={(e) => set("totalWeight", e.target.value)} className={input} /></label></div>{goldPerGram ? <div className="rounded bg-ink-900/60 px-4 py-3 text-sm text-ink-100">Tržišna cijena: <strong>€{goldPerGram.toFixed(2)} / g</strong>{goldPrice && <span className="ml-2 text-ink-400">(ažurirano {new Date(goldPrice.vrijeme).toLocaleString("hr-HR")})</span>} {metalValue && <><br />Sljedeća automatska cijena: <strong>€{metalValue.toFixed(2)}</strong></>}</div> : <p className="text-sm text-rose">Tržišna cijena još nije spremljena. Cron će je dohvatiti automatski.</p>}</section>
+    <section className="mt-6 space-y-4 rounded-md border border-gold/30 bg-gold/5 p-5 shadow-card"><h2 className="font-display text-xl text-ink-100">Kalkulacija cijene metala</h2><p className="text-sm text-ink-400">Formula je: gramaža × trenutna cijena odabrane čistoće. Ručni minimum ostaje dok tržišna kalkulacija nije barem 5% veća.</p><div className="grid gap-4 sm:grid-cols-2"><label className={label}>Čistoća<select value={form.metalPurity} onChange={(e) => set("metalPurity", e.target.value)} className={input}><option value="585">585 — 14K zlato (58,5%)</option><option value="750">750 — 18K zlato (75%)</option><option value="925">925 — sterling srebro (92,5%)</option></select></label><label className={label}>Gramaža proizvoda<input inputMode="decimal" placeholder="npr. 12.5" value={form.totalWeight} onChange={(e) => set("totalWeight", e.target.value)} className={input} /></label></div>{goldPerGram ? <div className="rounded bg-ink-900/60 px-4 py-3 text-sm text-ink-100">Tržište: <strong>€{goldPerGram.toFixed(2)} / g</strong>{goldPrice && <span className="ml-2 text-ink-400">(ažurirano {new Date(goldPrice.vrijeme).toLocaleString("hr-HR")})</span>} {metalValue ? <><br />Kalkulacija: <strong>{form.totalWeight} g × €{goldPerGram.toFixed(2)} = €{metalValue.toFixed(2)}</strong><br />Cijena na sajtu nakon spremanja: <strong>€{calculatedPrice.toFixed(2)}</strong>{metalValue <= minimumPrice * 1.05 && <span className="ml-2 text-ink-400">(ostaje ručni minimum)</span>}</> : <p className="mt-1 text-ink-400">Unesi gramažu da uključiš tržišnu kalkulaciju.</p>}</div> : <p className="text-sm text-rose">Tržišna cijena još nije spremljena. Cron će je dohvatiti automatski.</p>}</section>
+    <section className="mt-6 space-y-4 rounded-md border border-ink-700 bg-ink-800 p-5 shadow-card"><h2 className="font-display text-xl text-ink-100">Dostupni metali / boje</h2><p className="text-sm text-ink-400">Kupac vidi samo označene opcije u padajućem meniju proizvoda.</p><div className="flex flex-wrap gap-3">{METAL_COLOURS.map((colour) => <label key={colour} className="flex cursor-pointer items-center gap-2 rounded-md border border-ink-600 px-3 py-2 text-sm text-ink-100"><input type="checkbox" checked={form.metalColours.includes(colour)} onChange={() => setForm((current) => ({ ...current, metalColours: current.metalColours.includes(colour) ? current.metalColours.filter((value) => value !== colour) : [...current.metalColours, colour] }))} className="accent-gold" />{colour}</label>)}</div></section>
     <section className="mt-6 space-y-5 rounded-md border border-ink-700 bg-ink-800 p-5 shadow-card"><h2 className="font-display text-xl text-ink-100">Opis</h2><label className={label}>Kratki opis<textarea value={form.shortDescription} onChange={(e) => set("shortDescription", e.target.value)} rows={3} className={input} /></label><label className={label}>Puni opis<textarea value={form.description} onChange={(e) => set("description", e.target.value)} rows={10} className={input} /></label></section>
     <section className="mt-6 space-y-3 rounded-md border border-ink-700 bg-ink-800 p-5 shadow-card"><h2 className="font-display text-xl text-ink-100">Slike</h2><p className="text-sm text-ink-400">Jedan URL slike po retku. Prva slika je glavna slika proizvoda.</p><textarea value={form.images} onChange={(e) => set("images", e.target.value)} rows={8} className={input} placeholder="https://…" /><div className="flex flex-wrap gap-3">{form.images.split(/\r?\n/).map((url) => url.trim()).filter(Boolean).map((url) => <img key={url} src={url} alt="Pregled proizvoda" className="h-20 w-20 rounded object-cover bg-ink-900" />)}</div></section>
   </form>;
