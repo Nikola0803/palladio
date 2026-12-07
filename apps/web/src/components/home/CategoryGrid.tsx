@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { thumbnail } from "../../lib/images";
 import type { Category } from "../../types/catalog";
 
 export default function CategoryGrid({ categories }: { categories: Category[] }) {
@@ -12,7 +13,7 @@ export default function CategoryGrid({ categories }: { categories: Category[] })
             className="group relative block aspect-[4/5] overflow-hidden bg-palladio-offwhite"
           >
             {cat.image ? (
-              <img src={cat.image} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              <img src={thumbnail(cat.image)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
             ) : (
               <div className="absolute inset-0 bg-gradient-to-br from-[#efece6] to-[#d8d2c4]" aria-hidden="true" />
             )}

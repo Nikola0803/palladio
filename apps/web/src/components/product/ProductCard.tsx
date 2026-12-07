@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { thumbnail } from "../../lib/images";
 import type { Product } from "../../types/catalog";
 
 function formatPrice(price: string) {
@@ -15,7 +16,7 @@ export default function ProductCard({ product }: { product: Product }) {
       <div className="relative aspect-square bg-[#f4f3f1] overflow-hidden mb-4">
         {image ? (
           <img
-            src={image.src}
+            src={thumbnail(image.src)}
             alt={image.alt || product.name}
             loading="lazy"
             decoding="async"

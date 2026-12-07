@@ -12,6 +12,23 @@ export const wpImage = (pathInUploads: string) =>
   `${CRM}/api/wp-image?path=${pathInUploads.replace(/^\/+/, "")}`;
 
 /**
+ * Use WordPress' square thumbnail for collection grids, cards and navigation.
+ * Those surfaces render images at 90–350px; requesting the original (often
+ * multi-megabyte) upload made the menu noticeably slow on every open.
+ */
+export const thumbnail = (url?: string | null, size = 300): string => {
+  if (!url) return "";
+  const clean = url.replace(/[﻿​ ]/g, "").trim();
+  const upload = clean.match(/\/wp-content\/uploads\/([^?#]+)/i)?.[1]
+    || (/\/api\/wp-image/.test(clean) ? clean.match(/[?&]path=([^&]+)/)?.[1] : undefined);
+
+  if (!upload) return proxied(clean);
+
+  const path = decodeURIComponent(upload).replace(/-\d+x\d+(?=\.[a-z0-9]+$)/i, "");
+  return wpImage(path.replace(/(\.[a-z0-9]+)$/i, `-${size}x${size}$1`));
+};
+
+/**
  * Rewrite a product/media image URL to the CRM image proxy. Strips a leading
  * BOM/zero-width char. Absolute palladio.hr upload URLs and relative
  * /wp-content/uploads paths both map to the proxy; anything else passes through.

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useAsync } from "../../hooks/useAsync";
 import { useCategoryImages } from "../../hooks/useCategoryImages";
 import { getProducts } from "../../lib/api";
-import { fullSize } from "../../lib/images";
+import { thumbnail } from "../../lib/images";
 import type { Category } from "../../types/catalog";
 
 /**
@@ -42,7 +42,7 @@ export default function MegaMenu({
   const { data: promo } = useAsync(() => open ? getProducts({ random: true, perPage: 7 }) : Promise.resolve(null), [open]);
   const promoProduct = promo?.items?.[0];
   const featuredPieces = (promo?.items || []).slice(1, 7);
-  const promoImage = fullSize(promoProduct?.images?.[0]?.src);
+  const promoImage = thumbnail(promoProduct?.images?.[0]?.src);
 
   const quickLinks = [
     { label: "Gold & Silver", href: "/gold-silver" },
@@ -66,7 +66,7 @@ export default function MegaMenu({
                 <div className="w-[90px] h-[90px] rounded-full bg-[#f4f3f1] overflow-hidden mx-auto mb-3">
                   {images[c.id] && (
                     <img
-                      src={images[c.id]}
+                      src={thumbnail(images[c.id])}
                       alt={c.name}
                       loading="lazy"
                       decoding="async"
@@ -88,7 +88,7 @@ export default function MegaMenu({
                     <div className="w-[90px] h-[90px] rounded-full bg-[#f4f3f1] overflow-hidden mx-auto mb-3">
                       {p.images?.[0] && (
                         <img
-                          src={p.images[0].src}
+                          src={thumbnail(p.images[0].src)}
                           alt={p.name}
                           loading="lazy"
                           decoding="async"

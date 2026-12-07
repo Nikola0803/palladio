@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeftIcon, ChevronRightIcon } from "../ui/icons";
+import { thumbnail } from "../../lib/images";
 import type { Product } from "../../types/catalog";
 
 /**
@@ -37,7 +38,7 @@ export default function ProductSpotlight({ products }: { products: Product[] }) 
         <div className="text-center flex-1 max-w-sm">
           <div className="aspect-square w-64 md:w-80 mx-auto mb-10 flex items-center justify-center">
             {image ? (
-              <img src={image.src} alt={image.alt || product.name} className="max-w-full max-h-full object-contain" />
+              <img src={thumbnail(image.src)} alt={image.alt || product.name} loading="lazy" decoding="async" className="max-w-full max-h-full object-contain" />
             ) : (
               <div className="w-full h-full bg-gradient-to-br from-[#f2efe9] to-[#e0dbcd]" />
             )}
