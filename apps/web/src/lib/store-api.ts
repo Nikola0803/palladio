@@ -11,6 +11,7 @@ import { crmUrl } from "./env";
 const STORE_API_BASE = `${crmUrl(import.meta.env.VITE_CRM_URL)}/api/store`;
 const CART_TOKEN_KEY = "palladio:woo-cart-token";
 const CART_NONCE_KEY = "palladio:woo-cart-nonce";
+const CART_SNAPSHOT_KEY = "palladio:woo-cart-snapshot";
 let storeNonce = typeof window === "undefined" ? "" : window.localStorage.getItem(CART_NONCE_KEY) || "";
 let cartToken = typeof window === "undefined" ? "" : window.localStorage.getItem(CART_TOKEN_KEY) || "";
 
@@ -39,10 +40,15 @@ export async function storeApiFetch<T = any>(path: string, options: RequestInit 
     const body = await res.text();
     throw new Error(`Store API error ${res.status}: ${body}`);
   }
-  return res.json() as Promise<T>;
+  const data = await res.json() as T;
+  if (path === "/cart" || path.startsWith("/cart/")) {
+    window.localStorage.setItem(CART_SNAPSHOT_KEY, JSON.stringify(data));
+  }
+  return data;
 }
 
 export const CART_EVENT = "palladio:cart-changed";
+export const CART_OPTIMISTIC_EVENT = "palladio:cart-optimistic";
 const notify = <T,>(v: T): T => {
   window.dispatchEvent(new Event(CART_EVENT));
   return v;
@@ -52,20 +58,30 @@ export function getCart() {
   return storeApiFetch("/cart");
 }
 
+export function getCachedCart<T = any>(): T | null {
+  try {
+    const snapshot = window.localStorage.getItem(CART_SNAPSHOT_KEY);
+    return snapshot ? JSON.parse(snapshot) as T : null;
+  } catch {
+    return null;
+  }
+}
+
 export function addToCart(
   id: number,
   quantity = 1,
   variation?: { attribute: string; value: string }[]
 ) {
-  // Woo Store API protects mutations with a nonce returned from /cart. Prime
-  // it on the first add; later calls reuse the fresh header returned by Woo.
-  const ensureNonce = storeNonce || cartToken ? Promise.resolve() : getCart().then(() => undefined);
+  // Update the interface immediately. The CRM proxy obtains a Woo nonce
+  // server-side when needed, avoiding an extra browser round-trip on a first
+  // add while the actual cart update finishes in the background.
+  window.dispatchEvent(new CustomEvent(CART_OPTIMISTIC_EVENT, { detail: { quantity } }));
   const payload: Record<string, unknown> = { id, quantity };
   if (variation?.length) payload.variation = variation;
-  return ensureNonce.then(() => storeApiFetch("/cart/add-item", {
+  return storeApiFetch("/cart/add-item", {
     method: "POST",
     body: JSON.stringify(payload),
-  })).then(notify);
+  }).then(notify);
 }
 
 export async function getStoreProduct(

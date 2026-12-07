@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAsync } from "../../hooks/useAsync";
 import { getCategories } from "../../lib/api";
-import { CART_EVENT, getCart } from "../../lib/store-api";
+import { CART_EVENT, CART_OPTIMISTIC_EVENT, getCachedCart, getCart } from "../../lib/store-api";
 import { useWishlist } from "../../lib/wishlist";
 import { cleanUrl } from "../../lib/env";
 import { getBlogPosts } from "../../lib/wp-api";
@@ -81,9 +81,19 @@ export default function Header() {
       getCart()
         .then((c) => setCartCount(c?.items_count ?? 0))
         .catch(() => {});
+    const cached = getCachedCart<{ items_count?: number }>();
+    if (cached) setCartCount(cached.items_count ?? 0);
     load();
     window.addEventListener(CART_EVENT, load);
-    return () => window.removeEventListener(CART_EVENT, load);
+    const optimistic = (event: Event) => {
+      const quantity = (event as CustomEvent<{ quantity?: number }>).detail?.quantity ?? 1;
+      setCartCount((count) => count + quantity);
+    };
+    window.addEventListener(CART_OPTIMISTIC_EVENT, optimistic);
+    return () => {
+      window.removeEventListener(CART_EVENT, load);
+      window.removeEventListener(CART_OPTIMISTIC_EVENT, optimistic);
+    };
   }, []);
 
   function onSearch(e: React.FormEvent<HTMLFormElement>) {

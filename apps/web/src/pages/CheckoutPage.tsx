@@ -9,7 +9,7 @@ import {
   useElements,
 } from "@stripe/react-stripe-js";
 import Breadcrumbs from "../components/ui/Breadcrumbs";
-import { getCart } from "../lib/store-api";
+import { getCachedCart, getCart } from "../lib/store-api";
 import { placeOrder, createPaymentIntent, linkPaymentIntentToOrder, type BillingAddress } from "../lib/checkout-api";
 
 const PK = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || "";
@@ -66,6 +66,8 @@ function CheckoutForm({ clientSecret, intentId }: { clientSecret: string; intent
   const [error,  setError]  = useState("");
 
   useEffect(() => {
+    const cached = getCachedCart<CartData>();
+    if (cached) setCart(cached);
     getCart().then(setCart).catch(() => setError("Greška učitavanja košarice."));
   }, []);
 

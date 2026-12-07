@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CART_EVENT, getCart, removeCartItem, updateCartItem } from "../lib/store-api";
+import { CART_EVENT, getCachedCart, getCart, removeCartItem, updateCartItem } from "../lib/store-api";
 import Breadcrumbs from "../components/ui/Breadcrumbs";
 
 interface CartItem {
@@ -40,6 +40,8 @@ export default function CartPage() {
     }
   }
   useEffect(() => {
+    const cached = getCachedCart<Cart>();
+    if (cached) setCart(cached);
     load();
     window.addEventListener(CART_EVENT, load);
     return () => window.removeEventListener(CART_EVENT, load);

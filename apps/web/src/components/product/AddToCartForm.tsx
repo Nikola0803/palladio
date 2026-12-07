@@ -18,9 +18,12 @@ export default function AddToCartForm({
   async function handleAddToCart() {
     if (requiresVariation && !variation?.length) { setStatus("error"); return; }
     setStatus("loading");
+    const request = addToCart(productId, quantity, variation);
+    // The cart badge and button acknowledge the click immediately; WooCommerce
+    // continues syncing in the background rather than making the shopper wait.
+    setStatus("success");
     try {
-      await addToCart(productId, quantity, variation);
-      setStatus("success");
+      await request;
     } catch (err) {
       console.error(err);
       setStatus("error");
