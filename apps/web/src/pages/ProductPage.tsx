@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAsync } from "../hooks/useAsync";
 import { getProductBySlug, getProducts } from "../lib/api";
@@ -14,7 +14,11 @@ export default function ProductPage() {
   const { slug = "" } = useParams<{ slug: string }>();
   const { data: product, loading, error } = useAsync(() => getProductBySlug(slug), [slug]);
   const [activeImage, setActiveImage] = useState(0);
-  const [selectedVariation, setSelectedVariation] = useState<Record<string, string>>({});
+  // Keep the shopper's choice independent from Woo's attribute key. That key
+  // arrives asynchronously ("Metal colour" → "COLOR") and must never reset
+  // the dropdown after somebody has already chosen a metal.
+  const [selectedMetalValue, setSelectedMetalValue] = useState("");
+  useEffect(() => setSelectedMetalValue(""), [slug]);
   const wishlist = useWishlist();
   const wishlisted = wishlist.some((p) => p.id === product?.id);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -32,7 +36,6 @@ export default function ProductPage() {
     : importedColorAttr?.options?.length
     ? importedColorAttr.options
     : ["Yellow Gold", "White Gold", "Rose Gold", "Silver"];
-  const selectedMetalValue = selectedVariation[metalAttribute] || "";
   const variationPayload = selectedMetalValue ? [{ attribute: metalAttribute, value: selectedMetalValue }] : [];
 
   const primaryCategory = product?.categories?.[0];
@@ -176,7 +179,7 @@ export default function ProductPage() {
                   <select
                     id="metal-colour"
                     value={selectedMetalValue}
-                    onChange={(e) => setSelectedVariation((prev) => ({ ...prev, [metalAttribute]: e.target.value }))}
+                    onChange={(e) => setSelectedMetalValue(e.target.value)}
                     className="w-full appearance-none border border-palladio-border bg-[#faf9f7] px-4 py-3.5 pr-10 text-sm tracking-wide outline-none transition-colors hover:border-palladio-grey focus:border-black"
                   >
                     <option value="">Select metal colour</option>
