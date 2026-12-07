@@ -13,7 +13,15 @@ export default function CategoryGrid({ categories }: { categories: Category[] })
             className="group relative block aspect-[4/5] overflow-hidden bg-palladio-offwhite"
           >
             {cat.image ? (
-              <img src={thumbnail(cat.image)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              <img
+                src={thumbnail(cat.image)}
+                srcSet={`${thumbnail(cat.image)} 300w, ${cat.image} 1200w`}
+                sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+              />
             ) : (
               <div className="absolute inset-0 bg-gradient-to-br from-[#efece6] to-[#d8d2c4]" aria-hidden="true" />
             )}

@@ -17,6 +17,8 @@ export default function ProductCard({ product }: { product: Product }) {
         {image ? (
           <img
             src={thumbnail(image.src)}
+            srcSet={`${thumbnail(image.src)} 300w, ${image.src} 1200w`}
+            sizes="(min-width: 1280px) 28vw, (min-width: 640px) 45vw, 100vw"
             alt={image.alt || product.name}
             loading="lazy"
             decoding="async"

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useAsync } from "../hooks/useAsync";
 import { getCategories } from "../lib/api";
 import { wpImage } from "../lib/images";
@@ -7,6 +8,22 @@ import CategoryBanner from "../components/home/CategoryBanner";
 // Two-section homepage: full-bleed hero, then one full-bleed featured category.
 export default function HomePage() {
   const { data: categories, error: categoriesError } = useAsync(() => getCategories({ parentOnly: true }), []);
+
+  // Start the second landing image after the hero begins rendering. This
+  // avoids a blank transition when a visitor scrolls, without competing with
+  // the hero for the very first paint.
+  useEffect(() => {
+    const preload = () => {
+      const image = new Image();
+      image.src = wpImage("2026/10/render-1.jpg");
+    };
+    const idle = window.requestIdleCallback?.(preload, { timeout: 1200 });
+    if (idle === undefined) {
+      const timeout = window.setTimeout(preload, 500);
+      return () => window.clearTimeout(timeout);
+    }
+    return () => window.cancelIdleCallback?.(idle);
+  }, []);
 
   const featured = categories?.find((c) => /grillz/i.test(c.name)) ?? categories?.[1] ?? categories?.[0];
 

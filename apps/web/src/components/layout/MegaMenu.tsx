@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useAsync } from "../../hooks/useAsync";
 import { useCategoryImages } from "../../hooks/useCategoryImages";
 import { getProducts } from "../../lib/api";
-import { thumbnail } from "../../lib/images";
+import { fullSize, thumbnail } from "../../lib/images";
 import type { Category } from "../../types/catalog";
 
 /**
@@ -42,7 +42,9 @@ export default function MegaMenu({
   const { data: promo } = useAsync(() => open ? getProducts({ random: true, perPage: 7 }) : Promise.resolve(null), [open]);
   const promoProduct = promo?.items?.[0];
   const featuredPieces = (promo?.items || []).slice(1, 7);
-  const promoImage = thumbnail(promoProduct?.images?.[0]?.src);
+  // The promo is a large 340 x 420 surface. Keep it sharp; only the small
+  // circular navigation images use thumbnails.
+  const promoImage = fullSize(promoProduct?.images?.[0]?.src);
 
   const quickLinks = [
     { label: "Gold & Silver", href: "/gold-silver" },
