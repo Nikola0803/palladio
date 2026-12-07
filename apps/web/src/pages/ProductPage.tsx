@@ -165,16 +165,21 @@ export default function ProductPage() {
 
           {(
             <div className="mb-2">
-              <label className="tracked-label text-xs mb-3 block" htmlFor="metal-colour">Metal colour</label>
-              <select
-                id="metal-colour"
-                value={selectedMetalValue}
-                onChange={(e) => setSelectedVariation((prev) => ({ ...prev, [metalAttribute]: e.target.value }))}
-                className="w-full border border-palladio-border bg-white px-4 py-3 text-sm outline-none focus:border-black"
-              >
-                <option value="">Select metal colour</option>
-                {metalOptions.map((metal) => <option key={metal} value={metal}>{metal}</option>)}
-              </select>
+              <div className="border-y border-palladio-border py-5">
+                <label className="tracked-label text-[11px] mb-2 block" htmlFor="metal-colour">Metal colour</label>
+                <div className="relative">
+                  <select
+                    id="metal-colour"
+                    value={selectedMetalValue}
+                    onChange={(e) => setSelectedVariation((prev) => ({ ...prev, [metalAttribute]: e.target.value }))}
+                    className="w-full appearance-none border border-palladio-border bg-[#faf9f7] px-4 py-3.5 pr-10 text-sm tracking-wide outline-none transition-colors hover:border-palladio-grey focus:border-black"
+                  >
+                    <option value="">Select metal colour</option>
+                    {metalOptions.map((metal) => <option key={metal} value={metal}>{metal}</option>)}
+                  </select>
+                  <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs">⌄</span>
+                </div>
+              </div>
             </div>
           )}
 

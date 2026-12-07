@@ -28,24 +28,30 @@ function isPublic(pathname: string): boolean {
   return PUBLIC_PATHS.some(p => pathname === p || pathname.startsWith(p));
 }
 
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
+function cors(req: NextRequest) {
+  const origin = req.headers.get("origin");
+  const allowed = origin === "https://www.palladio.hr" || origin === "https://palladio.hr";
+  return {
+  "Access-Control-Allow-Origin": allowed ? origin : "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-};
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, Cart-Token, Nonce",
+  ...(allowed ? { "Access-Control-Allow-Credentials": "true" } : {}),
+  Vary: "Origin",
+  };
+}
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // Always allow OPTIONS (CORS preflight)
   if (req.method === "OPTIONS") {
-    return new NextResponse(null, { status: 204, headers: CORS });
+    return new NextResponse(null, { status: 204, headers: cors(req) });
   }
 
   // Add CORS headers to all API responses
   if (pathname.startsWith("/api/")) {
     const res = NextResponse.next();
-    for (const [k, v] of Object.entries(CORS)) res.headers.set(k, v);
+    for (const [k, v] of Object.entries(cors(req))) res.headers.set(k, v);
 
     // Public API routes pass through
     if (isPublic(pathname)) return res;
